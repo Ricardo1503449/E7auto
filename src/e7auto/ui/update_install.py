@@ -129,6 +129,9 @@ class UpdateInstaller(QObject):
     def settling(self) -> bool:
         return self.launching or self._package_thread is not None
 
+    def has_active_request(self, asset: ReleaseAsset | None) -> bool:
+        return self.busy and not self._cancel_requested and self._asset == asset
+
     def _set_state(self, state):
         self.state = state
         self.state_changed.emit(state)
@@ -172,12 +175,12 @@ class UpdateInstaller(QObject):
             self.diagnostic('update_cache_invalidation_failed', reason=str(exc))
 
     def _start(self, asset, offer, *, install):
+        if self.has_active_request(asset):
+            if install:
+                self._install_when_ready = True
+                self.blocking_changed.emit(self.blocking)
+            return
         if self.busy:
-            if asset == self._asset and not self._cancel_requested:
-                if install:
-                    self._install_when_ready = True
-                    self.blocking_changed.emit(self.blocking)
-                return
             if self.blocking:
                 return
             self.cancel()
@@ -207,10 +210,7 @@ class UpdateInstaller(QObject):
             if self._cancel_requested or not self.busy:
                 return
             if self._verified is not None and self._verified[0] == asset and self._verified[1].is_file():
-                if install:
-                    self._launch(self._verified[1])
-                else:
-                    self._idle()
+                self._use_downloaded_package(self._verified[1])
                 return
             self._sources = tuple(url for url in download_urls(asset)
                                   if self._source_cooldowns.get(urlsplit(url).hostname, 0) <= time.time())
@@ -349,15 +349,21 @@ class UpdateInstaller(QObject):
             self._verified = (asset, path)
             self._deadline.stop()
             self._release_reply()
-            if self._offer is not None:
-                self._set_state('verifying')
-                self._verify_package(self._offer, path)
-            else:
-                self._launch(path)
+            self._use_downloaded_package(path)
         except ValueError as exc:
             self._source_failed(str(exc))
         except OSError as exc:
             self._fail(str(exc))
+
+    def _use_downloaded_package(self, path: Path) -> None:
+        # A complete download can survive cancellation before its ready record is written.
+        if self._offer is not None and (self.ready is None or self.ready.path != path):
+            self._set_state('verifying')
+            self._verify_package(self._offer, path)
+        elif self._install_when_ready:
+            self._launch(path)
+        else:
+            self._idle()
 
     def _launch(self, path: Path) -> None:
         if self._cancel_requested:

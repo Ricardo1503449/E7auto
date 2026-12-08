@@ -113,8 +113,8 @@ class BackgroundUpdates(QObject):
             return
         if self.installer.ready is not None and self.installer.ready.offer.asset == offer.asset:
             return
-        if (self.installer.busy and (self.installer.blocking or self.installer.state == 'restoring'
-                                    or self.installer._asset == offer.asset)):
+        if (self.installer.blocking or self.installer.state == 'restoring'
+                or self.installer.has_active_request(offer.asset)):
             return
         self.status_changed.emit('正在后台下载安装包…')
         self.installer.prepare(offer)

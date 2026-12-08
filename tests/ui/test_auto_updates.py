@@ -15,6 +15,7 @@ from e7auto.core.update_feed import VerifiedUpdateOffer, decode_feed
 from e7auto.platform import update_install as native
 from e7auto.ui.auto_updates import BackgroundUpdates
 from e7auto.ui.main_window import MainWindow
+from e7auto.ui.pages.application import _SettingsPage
 from e7auto.ui.preferences import UpdatePreferences
 from e7auto.ui.update_install import UpdateInstaller
 from e7auto.ui.updates import UpdateController
@@ -486,6 +487,57 @@ def test_cancellation_at_verification_boundary_does_not_start_a_worker(environme
     reply.complete()
     assert not installer.busy and not installer.settling and installer.ready is None and not calls
     assert not (root / 'state/updates/ready.json').exists()
+
+
+@pytest.mark.parametrize('reenable_before_exit', [False, True], ids=['after-exit', 'during-exit'])
+def test_reenabling_auto_download_resumes_cancelled_verification(environment, reenable_before_exit):
+    root, monkeypatch, launches, make = environment
+    installer = make()
+    controller = UpdateController(root / 'state/update_status.json')
+    offer = offer_for()
+    controller.offer, controller._fresh_result = offer, True
+    background = BackgroundUpdates(root / 'state/ui_preferences.json', controller, installer)
+    monkeypatch.setattr(background, '_FIRST_DOWNLOAD_DELAY', 0)
+    settings = _SettingsPage(root, controller, background)
+    toggle = settings.auto_updates_toggle
+    reply, requests = download(installer, monkeypatch)
+    checking, proceed = Event(), Event()
+    checked_paths = []
+    verify = native.verify_update_package
+
+    def verify_package(root, path, version, size, digest, cancelled):
+        checked_paths.append(path)
+        if len(checked_paths) == 1:
+            checking.set()
+            assert proceed.wait(10)
+        return verify(root, path, version, size, digest, cancelled)
+
+    monkeypatch.setattr(native, 'verify_update_package', verify_package)
+    pointer = root / 'state/updates/ready.json'
+    try:
+        toggle.click()
+        wait_for(lambda: len(requests) == 1)
+        reply.complete()
+        wait_for(checking.is_set)
+        toggle.click()
+        assert not background.enabled and installer.ready is None and not pointer.exists()
+        if not reenable_before_exit:
+            proceed.set()
+            wait_for(lambda: not installer.busy)
+        toggle.click()
+        wait_for(lambda: not background._timer.isActive())
+        proceed.set()
+        wait_for(lambda: not installer.busy and not background._timer.isActive())
+
+        assert installer.ready is not None and installer.ready.offer == offer
+        assert checked_paths == [installer.ready.path, installer.ready.path]
+        assert json.loads(pointer.read_text())['job_id'] == installer.ready.path.parent.name
+        assert background.should_prompt and not settings.install_downloaded_button.isHidden()
+        assert len(requests) == 1 and not launches
+    finally:
+        proceed.set()
+        background.cancel()
+        controller.cancel()
 
 
 def test_reverified_newer_cache_cannot_be_replaced_by_an_older_feed(environment):
