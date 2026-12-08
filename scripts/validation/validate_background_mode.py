@@ -280,7 +280,7 @@ def _base_context(args: argparse.Namespace):
         raise RuntimeError("background validator must run as Windows administrator")
     if args.sample_count < 3:
         raise RuntimeError("sample-count must be at least 3")
-    if args.interval_ms < 0:
+    if args.interval_ms is not None and args.interval_ms < 0:
         raise RuntimeError("interval-ms must be non-negative")
     enable_per_monitor_dpi_awareness()
     config = load_config(CONFIG_PATH)
@@ -506,13 +506,14 @@ def _run_capture(args: argparse.Namespace) -> tuple[dict[str, object], int]:
 
 def _run_scroll(args: argparse.Namespace) -> tuple[dict[str, object], int]:
     config, vision, windows, window, bounds, foreground = _base_context(args)
-    if args.interval_ms != config.scroll.interval_ms:
-        raise RuntimeError("interval-ms must match the calibrated production value")
-    observation_ms = getattr(args, "effect_observation_ms", config.scroll.settle_ms)
+    if args.interval_ms is not None and args.interval_ms != config.scroll.interval_ms:
+        raise RuntimeError(f"interval-ms must match scroll.interval_ms ({config.scroll.interval_ms})")
+    observation_ms = getattr(args, "effect_observation_ms", None)
+    if observation_ms is None:
+        observation_ms = config.scroll.settle_ms
     if not config.scroll.settle_ms <= observation_ms <= 30000:
         raise RuntimeError(
-            "effect-observation-ms must be between the production adaptive-settle "
-            "maximum and 30000"
+            f"effect-observation-ms must be between scroll.settle_ms ({config.scroll.settle_ms}) and 30000"
         )
     cursor_before = tuple(int(value) for value in win32api.GetCursorPos())
     capture = _capture_service(args.capture_backend)
@@ -532,7 +533,7 @@ def _run_scroll(args: argparse.Namespace) -> tuple[dict[str, object], int]:
         top_samples, _, top_last = _sample_viewport(
             screen="top",
             sample_count=args.sample_count,
-            interval_ms=args.interval_ms,
+            interval_ms=config.scroll.interval_ms,
             windows=windows,
             capture=capture,
             window=window,
@@ -569,7 +570,7 @@ def _run_scroll(args: argparse.Namespace) -> tuple[dict[str, object], int]:
         bottom_samples, _, _ = _sample_viewport(
             screen="bottom",
             sample_count=args.sample_count,
-            interval_ms=args.interval_ms,
+            interval_ms=config.scroll.interval_ms,
             windows=windows,
             capture=capture,
             window=window,
@@ -785,18 +786,21 @@ def main() -> int:
                 ),
             )
         sub.add_argument("--sample-count", type=int, default=30 if mode == "capture" else 3)
-        sub.add_argument("--interval-ms", type=int, default=0 if mode == "capture" else 100)
         if mode == "scroll":
+            sub.add_argument(
+                "--interval-ms", type=int,
+                help="Use the calibrated scroll.interval_ms from config/internal.yaml. An explicit value must match.",
+            )
             sub.add_argument(
                 "--effect-observation-ms",
                 type=int,
-                default=800,
                 help=(
-                    "Immediately poll the captured scroll effect for 800-30000 ms "
-                    "after the last wheel message without extra input; 800 ms is "
-                    "the production adaptive-settle maximum."
+                    "Poll for the scroll effect immediately after the last wheel message. "
+                    "Defaults to scroll.settle_ms and can be extended up to 30000 ms."
                 ),
             )
+        else:
+            sub.add_argument("--interval-ms", type=int, default=0 if mode == "capture" else 100)
         sub.add_argument(
             "--capture-backend",
             choices=("wgc",),
@@ -813,7 +817,7 @@ def main() -> int:
         delivery_suffix = "" if args.mode == "capture" else "-post"
         observation_suffix = (
             f"-{args.effect_observation_ms}ms"
-            if args.mode == "scroll" and args.effect_observation_ms != 800
+            if args.mode == "scroll" and args.effect_observation_ms is not None
             else ""
         )
         args.result_path = task_result_path(

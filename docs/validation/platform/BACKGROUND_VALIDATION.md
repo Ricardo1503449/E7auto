@@ -78,22 +78,28 @@ powershell -ExecutionPolicy Bypass -File scripts\validation\run-admin-background
 若要区分 WGC 动态画面是短暂延迟还是在完全遮挡期间持续冻结，先把库存放回顶部并完全覆盖游戏，然后在管理员 PowerShell 中切换到项目根目录，运行一次最长 10 秒、仍然只有六次滚轮输入的观测：
 
 ```powershell
-.\.venv\Scripts\python.exe -m scripts.validation.validate_background_mode scroll --acknowledge-shop-top-covered --capture-backend wgc --interval-ms 10 --effect-observation-ms 10000
+.\.venv\Scripts\python.exe -m scripts.validation.validate_background_mode scroll --acknowledge-shop-top-covered --capture-backend wgc --effect-observation-ms 10000
 ```
 
-结果写入 `artifacts/tasks/platform/<本次任务>/results/background-scroll-wgc-post-10000ms-validation.json`。这个扩展观测模式会在最后一次滚轮消息发送后立即轮询 WGC 新帧，以便观察滚动效果出现的完整时序；生产路径则从 `100 ms` 开始自适应稳定检测，并以 `800 ms` 为最长时限。`effect_trace` 会记录每次新 WGC 帧相对滚动前画面的位移和变化比例以及距最后一次输入的时间。观测期间不会追加任何输入。
+结果写入 `artifacts/tasks/platform/<本次任务>/results/background-scroll-wgc-post-10000ms-validation.json`。验证器从最后一次滚轮消息发出后立即轮询 WGC 新帧。生产流程在 `100 ms` 后开始稳定检测，总时限由 `scroll.settle_ms` 指定，当前为 `2000 ms`。`effect_trace` 记录每次观测相对滚动前画面的位移、变化比例及距最后一次输入的时间。延长观测只增加等待时间。
 
 ## 2. 后台滚动
 
-当前必须显式传入 `--interval-ms 10`：验证器的默认值仍为 `100 ms`，与 `config/internal.yaml` 不一致时会拒绝运行；现有 PowerShell 包装脚本没有间隔参数，因此本节直接调用 Python 模块。五次滚轮间等待合计配置为 `50 ms`；滚动后最短等待 `100 ms`、检测间隔 `100 ms` 和校验窗口 `800 ms` 保持不变。
+两个入口默认从 `config/internal.yaml` 读取滚轮间隔 `scroll.interval_ms` 和观测时限 `scroll.settle_ms`。当前为 `10 ms` 和 `2000 ms`，六次滚轮之间共等待五次。显式传入的 `-IntervalMs` 或 `--interval-ms` 必须等于配置值。`-EffectObservationMs` 或 `--effect-observation-ms` 可将观测时限从配置值延长到最多 `30000 ms`。
 
-仅在同一捕获后端通过第 1 项后执行。再次人工确认库存位于顶部、游戏已被覆盖，并在短测试期间不要主动移动鼠标。在管理员 PowerShell 中切换到项目根目录后执行：
+仅在同一捕获后端通过第 1 项后执行。再次人工确认库存位于顶部、游戏已被覆盖，验证期间保持鼠标静止。在项目根目录运行以下命令，包装脚本会请求管理员权限。
 
 ```powershell
-.\.venv\Scripts\python.exe -m scripts.validation.validate_background_mode scroll --acknowledge-shop-top-covered --capture-backend wgc --interval-ms 10
+powershell -ExecutionPolicy Bypass -File scripts\validation\run-admin-background-validation.ps1 -Mode scroll
 ```
 
-结果写入 `artifacts/tasks/platform/<本次任务>/results/background-scroll-wgc-post-validation.json`。通过条件包括准确发送六次窗口消息、真实鼠标位置和前台窗口不变、列表向上位移超过 `300 px`、变化像素比例超过 `30%`，以及顶部/底部识别稳定。
+使用已提升权限的 PowerShell 时，也可以直接运行 Python 模块。
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.validation.validate_background_mode scroll --acknowledge-shop-top-covered --capture-backend wgc
+```
+
+结果位于 `artifacts/tasks/platform/<本次任务>/results/`。PowerShell 包装脚本写入 `background-scroll-wgc-validation.json`，Python 默认写入 `background-scroll-wgc-post-validation.json`。报告中的 `input.interval_ms` 和 `input.effect_observation_ms` 给出本次实际采用的值。通过条件包括发送六次窗口消息、真实鼠标位置和前台窗口保持原状、向上位移超过配置门槛（当前 `300 px`）、变化像素比例超过配置门槛（当前 `20%`），以及内容匹配和顶部、底部识别通过。
 
 ## 3. 安全导航点击
 

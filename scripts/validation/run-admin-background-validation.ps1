@@ -6,8 +6,11 @@ param(
     [ValidateSet("wgc")]
     [string]$CaptureBackend = "wgc",
 
-    [ValidateRange(800, 30000)]
-    [int]$EffectObservationMs = 800
+    [ValidateRange(1, 30000)]
+    [int]$EffectObservationMs,
+
+    [ValidateRange(0, 2147483647)]
+    [int]$IntervalMs
 )
 
 $ErrorActionPreference = "Stop"
@@ -43,7 +46,12 @@ $arguments = @(
     "--result-path", ('"{0}"' -f $resultPath)
 )
 if ($Mode -eq "scroll") {
-    $arguments += @("--effect-observation-ms", $EffectObservationMs)
+    if ($PSBoundParameters.ContainsKey("IntervalMs")) {
+        $arguments += @("--interval-ms", $IntervalMs)
+    }
+    if ($PSBoundParameters.ContainsKey("EffectObservationMs")) {
+        $arguments += @("--effect-observation-ms", $EffectObservationMs)
+    }
 }
 $process = Start-Process `
     -FilePath $python `

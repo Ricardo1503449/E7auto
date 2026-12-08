@@ -3,6 +3,7 @@ from __future__ import annotations
 from argparse import Namespace
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -188,25 +189,23 @@ def test_extended_effect_observation_stops_on_first_visible_scroll(
 def test_scroll_validator_sends_only_calibrated_window_messages(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    config = make_config()
+    config = validate_background_mode.load_config(validate_background_mode.CONFIG_PATH)
     bounds = Rect(10, 20, config.baseline_client_size.width, config.baseline_client_size.height)
     window = WindowRef(101, "game", "game.exe", r"D:\game.exe", 77)
-    windows = FakeWindows(WindowState(True, False, False, bounds, bounds))
-    vision = SimpleNamespace(
-        main_shop_icon=lambda _frame: None,
-        shop_ready=lambda _frame: None,
-        shop_exit_icon=lambda _frame: None,
+    windows = SimpleNamespace(
+        locate_unique=lambda *_args: window,
+        inspect=lambda _window: WindowState(True, False, False, bounds, bounds),
     )
-    monkeypatch.setattr(
-        validate_background_mode,
-        "_base_context",
-        lambda _args: (config, vision, windows, window, bounds, 202),
-    )
-    monkeypatch.setattr(validate_background_mode, "_check_background_state", lambda *args: None)
+    monkeypatch.setattr(validate_background_mode.ctypes.windll.shell32, "IsUserAnAdmin", lambda: True)
+    monkeypatch.setattr(validate_background_mode, "enable_per_monitor_dpi_awareness", lambda: None)
+    monkeypatch.setattr(validate_background_mode, "Win32WindowService", lambda: windows)
+    monkeypatch.setattr(validate_background_mode, "TemplateRepository", lambda _config: None)
+    monkeypatch.setattr(validate_background_mode, "OpenCvGameVision", lambda *_args: None)
     monkeypatch.setattr(validate_background_mode, "_warm_capture", lambda **_kwargs: 12.0)
     monkeypatch.setattr(validate_background_mode.win32gui, "GetForegroundWindow", lambda: 202)
     monkeypatch.setattr(validate_background_mode.win32api, "GetCursorPos", lambda: (5, 6))
-    monkeypatch.setattr(validate_background_mode.time, "sleep", lambda _seconds: None)
+    wheel_sleeps = []
+    monkeypatch.setattr(validate_background_mode.time, "sleep", wheel_sleeps.append)
     monkeypatch.setattr(
         validate_background_mode,
         "_observe_scroll_effect",
@@ -239,11 +238,8 @@ def test_scroll_validator_sends_only_calibrated_window_messages(
         (config.baseline_client_size.height, config.baseline_client_size.width, 4),
         dtype=np.uint8,
     )
-    monkeypatch.setattr(
-        validate_background_mode,
-        "_sample_viewport",
-        lambda **_kwargs: ([sample, sample, sample], frame, frame),
-    )
+    sample_viewport = Mock(return_value=([sample, sample, sample], frame, frame))
+    monkeypatch.setattr(validate_background_mode, "_sample_viewport", sample_viewport)
     stable = {
         "stability": {
             "refresh": {"achieved": True},
@@ -252,19 +248,6 @@ def test_scroll_validator_sends_only_calibrated_window_messages(
         }
     }
     monkeypatch.setattr(validate_background_mode, "summarize_samples", lambda *_args: stable)
-    monkeypatch.setattr(
-        validate_background_mode,
-        "measure_inventory_scroll",
-        lambda *_args, **_kwargs: SimpleNamespace(
-            phase_shift_x=0.0,
-            phase_shift_y=-float(config.scroll.minimum_upward_shift_px + 1),
-            content_verified=True,
-            phase_response=1.0,
-            changed_fraction=config.scroll.minimum_changed_fraction + 0.01,
-            mean_absolute_difference=10.0,
-            maximum_difference=100,
-        ),
-    )
 
     class FakeCapture:
         def close(self) -> None:
@@ -281,19 +264,37 @@ def test_scroll_validator_sends_only_calibrated_window_messages(
             actions.append((target, point, delta))
 
     monkeypatch.setattr(validate_background_mode, "Win32WindowMessageInputService", FakeInput)
-    args = Namespace(
-        sample_count=3,
-        interval_ms=config.scroll.interval_ms,
-        capture_backend="wgc",
-        effect_observation_ms=config.scroll.settle_ms,
-    )
+    monkeypatch.setattr(validate_background_mode.sys, "argv", ["validator", "scroll", "--acknowledge-shop-top-covered"])
+    monkeypatch.setattr(validate_background_mode, "task_result_path", lambda _subject, _feature, name: Path(name))
+    monkeypatch.setattr(validate_background_mode, "ensure_task_result_path", lambda path: path)
+    write_result = Mock()
+    monkeypatch.setattr(validate_background_mode, "_write_result", write_result)
 
-    result, exit_code = validate_background_mode._run_scroll(args)
+    assert validate_background_mode.main() == 0
 
-    assert exit_code == 0
+    path, result = write_result.call_args.args
+    assert path.name == "background-scroll-wgc-post-validation.json"
     assert result["status"] == "ok"
+    assert result["input"]["interval_ms"] == config.scroll.interval_ms
+    assert result["input"]["effect_observation_ms"] == config.scroll.settle_ms
+    sample_intervals = [call.kwargs["interval_ms"] for call in sample_viewport.call_args_list]
+    assert sample_intervals == [config.scroll.interval_ms] * 2
+    assert wheel_sleeps == [config.scroll.interval_ms / 1000] * (config.scroll.repetitions - 1)
     assert len(actions) == config.scroll.repetitions
     assert all(action == (window, config.scroll.cursor_point, config.scroll.delta) for action in actions)
+
+
+@pytest.mark.parametrize(("interval_ms", "observation_ms", "error"), [
+    (0, None, "interval-ms"),
+    (None, 0, "effect-observation-ms"),
+])
+def test_scroll_validator_rejects_invalid_explicit_timing(monkeypatch, interval_ms, observation_ms, error):
+    config = make_config()
+    monkeypatch.setattr(validate_background_mode, "_base_context", lambda _args: (config, None, None, None, None, None))
+    monkeypatch.setattr(validate_background_mode, "_capture_service", lambda _: pytest.fail("unexpected capture"))
+    args = Namespace(interval_ms=interval_ms, effect_observation_ms=observation_ms)
+    with pytest.raises(RuntimeError, match=error):
+        validate_background_mode._run_scroll(args)
 
 
 def test_wgc_scroll_observation_starts_without_settle_wait(
@@ -385,6 +386,7 @@ def test_wgc_scroll_observation_starts_without_settle_wait(
     assert exit_code == 0
     assert result["status"] == "ok"
     assert observed["initial_wait_ms"] == 0
+    assert observed["observation_ms"] == 10000
     assert result["input"]["initial_observation_wait_ms"] == 0
 
 
@@ -465,11 +467,13 @@ def test_background_validator_has_no_image_writer_or_focus_mutation() -> None:
     assert 'ValidateSet("capture", "scroll", "navigation")' in wrapper
     assert 'ValidateSet("wgc")' in wrapper
     assert '"--capture-backend"' in wrapper
+    assert '"--interval-ms"' in wrapper
     assert '"--effect-observation-ms"' in wrapper
     assert wrapper.index("$arguments = @(") < wrapper.index('if ($Mode -eq "scroll")')
     guide = (ROOT / "docs" / "validation" / "platform" / "BACKGROUND_VALIDATION.md").read_text(encoding="utf-8")
     assert "-Mode capture" in guide
-    assert "scroll --acknowledge-shop-top-covered --capture-backend wgc --interval-ms 10" in guide
+    assert "-Mode scroll" in guide
+    assert r".\.venv\Scripts\python.exe -m scripts.validation.validate_background_mode scroll --acknowledge-shop-top-covered --capture-backend wgc" in guide.splitlines()
     assert "-Mode navigation" in guide
     assert "--effect-observation-ms 10000" in guide
     assert "不会保存截图" in guide
