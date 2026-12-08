@@ -90,11 +90,13 @@ class ShopReportUploader(QObject):
             return
         try:
             now = time.time()
-            pending = self.usage_queue.next_due(now) if self.usage_queue is not None and self._prefer_usage else None
-            if pending is None:
-                pending = self.queue.next_due(now)
-            if pending is None and self.usage_queue is not None:
-                pending = self.usage_queue.next_due(now)
+            if self._prefer_usage and self.usage_queue is not None:
+                first, second = self.usage_queue, self.queue
+            else:
+                first, second = self.queue, self.usage_queue
+            pending = first.next_due(now)
+            if pending is None and second is not None:
+                pending = second.next_due(now)
         except Exception:
             self.busy_changed.emit(False)
             self.status.emit('暂时无法读取本地统计记录', False)

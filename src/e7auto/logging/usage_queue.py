@@ -24,14 +24,16 @@ class UsageQueue:
         self.path = path
         self._lock = RLock()
         self._paused = False
+        self._schema_identity: tuple[int, int] | None = None
 
-    @contextmanager
-    def _connection(self):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        db = sqlite3.connect(self.path, timeout=0.05)
-        db.row_factory = sqlite3.Row
-        try:
-            db.execute('PRAGMA synchronous=FULL')
+    def _prepare_schema(self, db: sqlite3.Connection) -> None:
+        stat = self.path.stat()
+        file_identity = (stat.st_dev, stat.st_ino)
+        if stat.st_ino and stat.st_size and self._schema_identity == file_identity:
+            return
+        tables = db.execute("""SELECT count(*) FROM sqlite_master
+            WHERE type='table' AND name IN ('identity', 'days')""").fetchone()[0]
+        if tables != 2:
             db.execute('BEGIN IMMEDIATE')
             db.execute('CREATE TABLE IF NOT EXISTS identity (singleton INTEGER PRIMARY KEY CHECK(singleton=1), value TEXT NOT NULL)')
             db.execute('''CREATE TABLE IF NOT EXISTS days (
@@ -39,8 +41,22 @@ class UsageQueue:
                 revision INTEGER NOT NULL DEFAULT 1, acknowledged INTEGER NOT NULL DEFAULT 0,
                 attempts INTEGER NOT NULL DEFAULT 0, retry_at REAL NOT NULL DEFAULT 0,
                 rejected INTEGER NOT NULL DEFAULT 0)''')
-            yield db
             db.commit()
+        self._schema_identity = file_identity
+
+    @contextmanager
+    def _connection(self, *, write: bool = True):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(self.path, timeout=0.05)
+        db.row_factory = sqlite3.Row
+        try:
+            db.execute('PRAGMA synchronous=FULL')
+            self._prepare_schema(db)
+            if write:
+                db.execute('BEGIN IMMEDIATE')
+            yield db
+            if write:
+                db.commit()
         except BaseException:
             db.rollback()
             raise
@@ -75,14 +91,15 @@ class UsageQueue:
         with self._lock:
             if self._paused:
                 return None
-            with self._connection() as db:
-                row = db.execute('''SELECT * FROM days WHERE revision>acknowledged
+            with self._connection(write=False) as db:
+                row = db.execute('''SELECT days.*, (SELECT value FROM identity WHERE singleton=1) AS installation_id
+                    FROM days WHERE revision>acknowledged
                     AND rejected=0 AND retry_at<=? ORDER BY day LIMIT 1''', (now,)).fetchone()
                 if row is None:
                     return None
-                identity = db.execute('SELECT value FROM identity WHERE singleton=1').fetchone()[0]
                 features = tuple(value for index, value in enumerate(FEATURES) if row['features'] & (1 << index))
-                return PendingUsage(UsageDayReport(identity, row['day'], row['version'], features), row['revision'])
+                return PendingUsage(UsageDayReport(row['installation_id'], row['day'], row['version'], features),
+                                    row['revision'])
 
     def acknowledge(self, pending: PendingUsage) -> None:
         with self._lock, self._connection() as db:

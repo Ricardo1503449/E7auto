@@ -1,9 +1,50 @@
+from contextlib import closing
 from datetime import datetime, timezone
+import sqlite3
+
+import pytest
+
 from e7auto.logging.usage_queue import UsageQueue
 
 
 def timestamp(value):
     return datetime.fromisoformat(value).replace(tzinfo=timezone.utc).timestamp()
+
+
+@pytest.mark.parametrize("reopen", [False, True], ids=["open-queue", "reopened-queue"])
+def test_next_due_reads_committed_activity_while_another_connection_writes(tmp_path, reopen):
+    path = tmp_path / 'usage.sqlite3'
+    now = timestamp('2026-11-07T05:00:00')
+    queue = UsageQueue(path)
+    queue.record(now, '1.5.2', 'shop')
+    pending = queue.next_due(now)
+    assert pending.report.features == ('shop',)
+    reader = UsageQueue(path) if reopen else queue
+    with closing(sqlite3.connect(path)) as writer:
+        writer.execute('BEGIN IMMEDIATE')
+        writer.execute('UPDATE days SET acknowledged=revision')
+        assert reader.next_due(now) == pending
+        writer.commit()
+    assert reader.next_due(now) is None
+
+
+def test_next_due_retries_initialization_after_database_replacement(tmp_path):
+    path = tmp_path / 'usage.sqlite3'
+    queue = UsageQueue(path)
+    now = timestamp('2026-11-07T05:00:00')
+    queue.record(now, '1.5.2', 'shop')
+    replacement = tmp_path / 'replacement.sqlite3'
+    with closing(sqlite3.connect(replacement)) as db:
+        db.execute('CREATE TABLE other (value TEXT)')
+    replacement.replace(path)
+    with closing(sqlite3.connect(path)) as writer:
+        writer.execute('BEGIN IMMEDIATE')
+        with pytest.raises(sqlite3.OperationalError, match='locked'):
+            queue.next_due(now)
+        writer.rollback()
+    assert queue.next_due(now) is None
+    queue.record(now, '1.5.2', 'chaos')
+    assert queue.next_due(now).report.features == ('chaos',)
 
 
 def test_identity_survives_restart_and_daily_changes_merge_without_downgrading(tmp_path):

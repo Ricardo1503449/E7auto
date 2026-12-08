@@ -8,6 +8,7 @@ import socket
 import os
 from pathlib import Path
 import subprocess
+from types import SimpleNamespace
 from urllib.request import urlopen
 
 from PySide6.QtCore import QThread, Qt, qInstallMessageHandler
@@ -359,6 +360,17 @@ def test_system_proxy_is_read_per_request_without_global_changes(tmp_path,qt_app
 
 
 
+@pytest.mark.parametrize("prefer_usage,expected", [(True, ["usage", "shop"]), (False, ["shop", "usage"])])
+def test_idle_upload_checks_each_queue_once(qt_application, prefer_usage, expected):
+    calls = []
+    shop = SimpleNamespace(upload_allowed=True, next_due=lambda now: calls.append("shop"))
+    usage = SimpleNamespace(next_due=lambda now: calls.append("usage"))
+    uploader = ShopReportUploader(shop, "http://127.0.0.1", usage)
+    uploader._prefer_usage = prefer_usage
+    uploader.pump()
+    assert calls == expected
+
+
 def test_usage_and_shop_share_uploader_with_distinct_ack_and_busy_pause(tmp_path,qt_application,local_proxy_only,server):
     endpoint,state=server
     controller=ShopReportingController(tmp_path,report_usage=True)
@@ -378,7 +390,7 @@ def test_usage_and_shop_share_uploader_with_distinct_ack_and_busy_pause(tmp_path
         controller.usage_queue.retry_later(usage,0)
         controller.set_running(False)
         wait_for(lambda:controller.queue.counts()==(0,0) and controller.usage_queue.next_due(time.time()+10000) is None)
-        assert '/v1/shop-runs' in state['paths']
+        assert state['paths'] == ['/v1/usage-days', '/v1/shop-runs', '/v1/usage-days']
         assert all(set(body)=={'installation_id','date','version','features'} if path=='/v1/usage-days'
                    else set(body)=={'run_id','strategy','skystone_spent','covenant_purchases','mystic_purchases'}
                    for path,(body,_) in zip(state['paths'],state['requests']))
