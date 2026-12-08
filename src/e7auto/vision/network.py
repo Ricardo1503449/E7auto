@@ -42,9 +42,9 @@ class NetworkVision:
                                        target.structure, limit=1)
         return hits[0] if hits else None
 
-    def observe(self, frame: object) -> NetworkObservation:
+    def observe(self, frame: object, *, include_retry: bool = True) -> NetworkObservation:
         return NetworkObservation(
             loading=self.network_loading(frame),
             error=self._text(frame, self.config.error),
-            retry=self._text(frame, self.config.retry),
+            retry=self._text(frame, self.config.retry) if include_retry else None,
         )

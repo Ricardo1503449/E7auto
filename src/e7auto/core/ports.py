@@ -178,7 +178,7 @@ class TextRunLogger(Protocol):
 
 
 class NetworkVisionPort(Protocol):
-    def observe(self, frame: object) -> NetworkObservation: ...
+    def observe(self, frame: object, *, include_retry: bool = True) -> NetworkObservation: ...
 
 
 class StartupNavigationVisionPort(Protocol):

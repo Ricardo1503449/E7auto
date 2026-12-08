@@ -26,8 +26,13 @@ def signal(*, loading=False, error=False, retry=False):
 
 
 class Detector:
-    def observe(self, frame):
-        return frame if isinstance(frame, NetworkObservation) else NetworkObservation()
+    def __init__(self):
+        self.retry_checks = []
+
+    def observe(self, frame, *, include_retry=True):
+        self.retry_checks.append(include_retry)
+        observation = frame if isinstance(frame, NetworkObservation) else NetworkObservation()
+        return observation if include_retry else replace(observation, retry=None)
 
 
 def context(*, clock=None, control=None, service=None, interval_ms=100, snapshot=None):
@@ -107,7 +112,11 @@ def test_manual_stop_interrupts_icon_wait_without_retry_or_status_restore():
     assert not runtime.handling_network
 
 
-def test_probe_is_read_only_and_drag_releases_before_retry():
+@pytest.mark.parametrize(
+    "duration_ms,step_ms,frame_check_ms,expected_moves",
+    [pytest.param(200, 100, 0, 0, id="during-drag"), pytest.param(50, 10, 100, 5, id="after-release")],
+)
+def test_probe_is_read_only_and_drag_releases_before_retry(duration_ms, step_ms, frame_check_ms, expected_moves):
     runtime, snapshots, _ = context()
     detected = runtime.probe_network(signal(loading=True))
     assert detected.blocked and not snapshots and runtime.network_recovery_generation == 0
@@ -115,8 +124,12 @@ def test_probe_is_read_only_and_drag_releases_before_retry():
     frames = iter([signal(), signal(loading=True), signal(error=True, retry=True)]
                   + [signal() for _ in range(6)])
     runtime.capture_raw = lambda: next(frames)
-    assert not runtime.drag("network_drag", Point(10, 10), Point(30, 30), duration_ms=200, step_ms=100)
-    assert [action[0] for action in runtime.deps.inputs.actions] == ["pointer_down", "pointer_up", "click"]
+    assert not runtime.drag("network_drag", Point(10, 10), Point(30, 30), duration_ms=duration_ms, step_ms=step_ms,
+                            frame_check_ms=frame_check_ms)
+    assert [action[0] for action in runtime.deps.inputs.actions] == (
+        ["pointer_down"] + ["pointer_move"] * expected_moves + ["pointer_up", "click"]
+    )
+    assert runtime.deps.network.detector.retry_checks == [True, False, False] + [True] * 5
 
 
 @pytest.mark.parametrize("kind", ["shop", "penguin", "chaos"])
@@ -125,10 +138,13 @@ def test_all_runtime_capture_paths_discard_the_interrupted_frame(kind):
                 "penguin": RuntimeSnapshot.penguins("penguin", 2),
                 "chaos": RuntimeSnapshot.chaos_run("chaos", 1)}[kind]
     runtime, _, _ = context(snapshot=snapshot)
-    frames = iter([signal(loading=True)] + [signal() for _ in range(4)] + ["fresh_business_frame"])
+    retry_only = signal(retry=True)
+    frames = iter([retry_only, signal(loading=True)] + [signal() for _ in range(4)] + ["fresh_business_frame"])
     runtime.capture_raw = lambda: next(frames)
+    assert runtime.capture() is retry_only
     assert runtime.capture() == "fresh_business_frame"
     assert runtime.network_recovery_generation == 1
+    assert runtime.deps.network.detector.retry_checks == [False, False] + [True] * 4 + [False]
 
 
 def test_service_reuse_does_not_share_recovery_state_between_runs():

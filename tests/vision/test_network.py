@@ -55,7 +55,18 @@ def test_shared_service_real_roi_and_original_text_results(network_resources, mo
         if size != (2322, 1306):
             full = cv2.resize(full, size, interpolation=cv2.INTER_AREA)
         view = FrameView(full, transform).crop(Rect(900, 533, 540, 347))
+        calls.clear()
+        blockers = service.observe(view, include_retry=False)
+        blocker_calls = calls.copy()
+        text_calls = [(method, key) for method, key in blocker_calls
+                      if key in {"network_connection_abnormal", "network_retry"}]
+        assert text_calls == [(expected_strategy, "network_connection_abnormal")]
+        if name == "clear":
+            assert [key for _, key in blocker_calls] == [*config.network.loading.templates, "network_connection_abnormal"]
+        calls.clear()
         observed = service.observe(view)
+        assert calls == [*blocker_calls, (expected_strategy, "network_retry")]
+        assert (blockers.loading, blockers.error, blockers.retry) == (observed.loading, observed.error, None)
         assert (observed.loading is not None, observed.error is not None,
                 observed.retry is not None) == expected_signals[name]
         if observed.loading is not None:
@@ -74,8 +85,6 @@ def test_shared_service_real_roi_and_original_text_results(network_resources, mo
                 assert actual.bounds == old.bounds
                 assert actual.confidence == pytest.approx(old.confidence)
                 assert actual.anchor == old.anchor
-    text_calls = [method for method, key in calls if key in {"network_connection_abnormal", "network_retry"}]
-    assert text_calls == [expected_strategy] * 6
 
 
 @pytest.mark.parametrize("size", [(2322, 1306), (1536, 864), (2322, 1200)])

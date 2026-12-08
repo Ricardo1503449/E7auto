@@ -24,9 +24,9 @@ class NetworkService:
         if self._clear_cache is not None:
             self._clear_cache()
 
-    def observe(self, frame: object) -> NetworkObservation:
+    def observe(self, frame: object, include_retry: bool = True) -> NetworkObservation:
         """Read pixels only, so a held pointer can be released before recovery."""
-        return self.detector.observe(frame)
+        return self.detector.observe(frame, include_retry=include_retry)
 
     def recover(self, ctx, detected: NetworkObservation) -> object | None:
         if ctx.handling_network or not detected.blocked:
@@ -83,7 +83,7 @@ class NetworkService:
 
 def handle_network_exception(ctx, frame: object) -> object | None:
     if not ctx.handling_network:
-        return ctx.recover_network(ctx.probe_network(frame))
+        return ctx.recover_network(ctx.probe_network(frame, include_retry=False))
 
 
 def restore_network_status(ctx) -> None:

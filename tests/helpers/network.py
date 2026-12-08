@@ -13,11 +13,11 @@ class GameNetworkDetector:
             return value
         return Observation(value.object_id, value.confidence, value.bounds, value.anchor)
 
-    def observe(self, frame):
+    def observe(self, frame, *, include_retry=True):
         loading = getattr(self.game, "network_loading", lambda _: None)(frame)
         error = getattr(self.game, "network_connection_error", lambda _: None)(frame)
         retry = (getattr(self.game, "network_retry", lambda _: None)(frame)
-                 if error is not None else None)
+                 if include_retry and error is not None else None)
         return NetworkObservation(self._observation(loading), self._observation(error),
                                   self._observation(retry))
 

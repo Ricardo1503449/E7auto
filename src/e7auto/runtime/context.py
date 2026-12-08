@@ -71,8 +71,8 @@ class RuntimeContext(Generic[VisionT]):
     def handle_network_exception(self, frame: object) -> object | None:
         return network.handle_network_exception(self, frame)
 
-    def probe_network(self, frame: object) -> NetworkObservation:
-        return self.vision_call(self.deps.network.observe, frame)
+    def probe_network(self, frame: object, *, include_retry: bool = True) -> NetworkObservation:
+        return self.vision_call(self.deps.network.observe, frame, include_retry)
 
     def recover_network(self, detected: NetworkObservation) -> object | None:
         return self.deps.network.recover(self, detected)
