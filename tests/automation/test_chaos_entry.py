@@ -89,8 +89,12 @@ def test_entry_retries_only_confirmed_home_and_stops_at_two(entry, monkeypatch, 
 
     monkeypatch.setattr(game, "click", delayed_click)
     reason = execute_reason(flow)
-    assert len(attempts) == min(misses + 1, 2)
-    assert all(5 <= b - a < 6 for a, b in zip(attempts, attempts[1:]))
+    assert len(attempts) == 2
+    timing = game.config.timing
+    retry_delay_ms = round((attempts[1] - attempts[0]) * 1000)
+    stable_home_ms = (timing.stable_frames - 1) * timing.poll_interval_ms
+    earliest_retry_ms = timing.entry_timeout_ms + stable_home_ms
+    assert earliest_retry_ms <= retry_delay_ms <= earliest_retry_ms + timing.poll_interval_ms
     assert not input_events(flow, "wake_main_screen_startup")
     if misses == 2:
         assert reason is StopReason.RECOGNITION_TIMEOUT
@@ -103,21 +107,28 @@ def test_entry_retries_only_confirmed_home_and_stops_at_two(entry, monkeypatch, 
 def test_late_destination_is_confirmed_without_reclick(entry, monkeypatch):
     flow, game = entry
     control = game.control
+    timing = game.config.timing
+    timeout = timing.entry_timeout_ms / 1000
+    title_delay = timeout + 2 * timing.poll_interval_ms / 1000
     entered_at = None
+    home_rechecks = []
 
     def delayed_title(frame, key, region=None):
         nonlocal entered_at
         if frame["state"] == "battle_menu":
             if entered_at is None:
                 entered_at = game.clock.now
-            if key == "battle_title" and game.clock.now - entered_at < 5.1:
+            elapsed = game.clock.now - entered_at
+            if key == "home_battle":
+                home_rechecks.append(elapsed)
+            if key == "battle_title" and elapsed < title_delay:
                 return None
         return control(frame, key, region)
 
     monkeypatch.setattr(game, "control", delayed_title)
     assert execute_reason(flow) is StopReason.MANUAL_STOP
     assert game.actions == ["home_battle", "exploration_card"]
-    assert game.clock.now >= 5.1
+    assert home_rechecks and home_rechecks[0] >= timeout
 
 
 def test_unknown_page_after_entry_does_not_authorize_retry(entry, monkeypatch):
