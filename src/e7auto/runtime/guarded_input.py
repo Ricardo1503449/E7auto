@@ -66,15 +66,18 @@ def click(ctx, action: str, point: Point, **fields: object) -> None:
 def drag(ctx, action: str, start: Point, end: Point, *, duration_ms: int, step_ms: int,
          frame_guard: Callable[[object], bool] | None = None,
          step_guard: Callable[[], bool] | None = None,
-         allow_outside_client: bool = False, frame_check_ms: int = 0) -> bool:
+         allow_outside_client: bool = False, frame_check_ms: int | None = 0) -> bool:
     """A drag is interruptible between messages; release always precedes recovery.
 
+    A zero interval checks every step. None checks frames only before pressing
+    and after releasing. Stop and window checks still run for every move.
+    duration_ms covers movement only. Completed drags hold still before release.
     Return False when recovery or a page-guard change interrupts the gesture.
     Its caller must recapture before deciding whether another gesture is needed.
     """
     if type(duration_ms) is not int or type(step_ms) is not int or not 0 < step_ms <= duration_ms:
         raise ValueError("invalid drag timing")
-    if type(frame_check_ms) is not int or not 0 <= frame_check_ms <= 100:
+    if frame_check_ms is not None and (type(frame_check_ms) is not int or not 0 <= frame_check_ms <= 100):
         raise ValueError("invalid drag frame check interval")
     ctx.control.checkpoint()
     assert ctx.transform is not None
@@ -136,7 +139,9 @@ def drag(ctx, action: str, start: Point, end: Point, *, duration_ms: int, step_m
             if step_guard is not None and not step_guard():
                 aborted = True
                 break
-            if frame_check_ms == 0 or ctx.active_monotonic()-last_checked >= frame_check_ms/1000:
+            if frame_check_ms is not None and (
+                frame_check_ms == 0 or ctx.active_monotonic() - last_checked >= frame_check_ms / 1000
+            ):
                 frame = ctx.capture_raw()
                 detected = ctx.probe_network(frame, include_retry=False)
                 if detected.blocked:
@@ -154,6 +159,19 @@ def drag(ctx, action: str, start: Point, end: Point, *, duration_ms: int, step_m
                           round(start.y+(end.y-start.y)*step/steps))
             ctx.dispatch_input(action+"_move", point, move, drag_step=step, drag_steps=steps)
             last_sent = ctx.active_monotonic()
+        if interrupted is None and not aborted:
+            # Let scrolling inertia decay at the endpoint without sending more moves.
+            release_at = ctx.deps.clock.monotonic() + ctx.config.timing.drag_end_hold_ms / 1000
+            while True:
+                ctx.ensure_window()
+                if step_guard is not None and not step_guard():
+                    aborted = True
+                    break
+                remaining = release_at - ctx.deps.clock.monotonic()
+                if remaining <= 0:
+                    break
+                ctx.deps.clock.sleep(min(remaining, step_ms / 1000))
+                ctx.control.checkpoint()
     finally:
         if pressed:
             unwinding = sys.exc_info()[0] is not None
@@ -171,7 +189,7 @@ def drag(ctx, action: str, start: Point, end: Point, *, duration_ms: int, step_m
                 if not unwinding:
                     raise StopExecution(StopReason.INPUT_FAILURE, f"drag release failed: {exc}") from exc
     ctx.control.checkpoint()
-    if frame_check_ms and interrupted is None and not aborted:
+    if frame_check_ms != 0 and interrupted is None and not aborted:
         # A short burst can finish before the next frame check. Recheck after
         # releasing, before its caller can treat the page as unchanged.
         frame = ctx.capture_raw()

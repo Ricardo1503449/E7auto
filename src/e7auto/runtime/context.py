@@ -92,7 +92,7 @@ class RuntimeContext(Generic[VisionT]):
     def drag(self, action: str, start: Point, end: Point, *, duration_ms: int, step_ms: int,
              frame_guard: Callable[[object], bool] | None = None,
              step_guard: Callable[[], bool] | None = None,
-             allow_outside_client: bool = False, frame_check_ms: int = 0) -> bool:
+             allow_outside_client: bool = False, frame_check_ms: int | None = 0) -> bool:
         return guarded_input.drag(self, action, start, end, duration_ms=duration_ms,
                                   step_ms=step_ms, frame_guard=frame_guard, step_guard=step_guard,
                                   allow_outside_client=allow_outside_client, frame_check_ms=frame_check_ms)

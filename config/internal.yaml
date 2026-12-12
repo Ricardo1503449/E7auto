@@ -191,6 +191,7 @@ startup_navigation:
     structure_threshold: 0.80
 
 timing:
+  drag_end_hold_ms: 200
   capture_frame_timeout_ms: 1000
   capture_recovery_timeout_ms: 3000
   capture_rebuild_cooldown_ms: 60000

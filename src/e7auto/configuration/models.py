@@ -52,6 +52,7 @@ class TimingConfig:
     capture_rebuild_cooldown_ms: int = 60000
     capture_rebuild_window_ms: int = 600000
     capture_rebuild_max_attempts: int = 3
+    drag_end_hold_ms: int = 200
 
 
 @dataclass(frozen=True, slots=True)

@@ -431,6 +431,7 @@ def _load_timing(root, errors):
                 ("capture_rebuild_cooldown_ms", 60000),
                 ("capture_rebuild_window_ms", 600000),
                 ("capture_rebuild_max_attempts", 3),
+                ("drag_end_hold_ms", 200),
             )
         },
     )

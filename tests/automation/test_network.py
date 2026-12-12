@@ -114,7 +114,8 @@ def test_manual_stop_interrupts_icon_wait_without_retry_or_status_restore():
 
 @pytest.mark.parametrize(
     "duration_ms,step_ms,frame_check_ms,expected_moves",
-    [pytest.param(200, 100, 0, 0, id="during-drag"), pytest.param(50, 10, 100, 5, id="after-release")],
+    [pytest.param(200, 100, 0, 0, id="during-drag"), pytest.param(50, 10, 100, 5, id="after-release"),
+     pytest.param(400, 25, None, 16, id="before-and-after-only")],
 )
 def test_probe_is_read_only_and_drag_releases_before_retry(duration_ms, step_ms, frame_check_ms, expected_moves):
     runtime, snapshots, _ = context()

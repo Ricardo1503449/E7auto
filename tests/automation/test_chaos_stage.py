@@ -202,6 +202,7 @@ def test_fast_long_drag_uses_six_500px_steps_before_settled_01_selection():
     assert all(action=='pointer_move' and point.x==1675 for action,point,_ in moves)
     assert up[1]==moves[-1][1]
     assert [t-down[2] for _,_,t in moves]==pytest.approx([.01,.02,.03,.04,.05,.06])
+    assert up[2] - moves[-1][2] == pytest.approx(.2)
     assert next(t for key,t in selected if key=='stage_01')-up[2]>=.5
     assert game.stage_one and game.actions.count('stage_confirm')==1
 

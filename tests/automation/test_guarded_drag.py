@@ -31,7 +31,7 @@ def test_drag_transforms_every_point_and_releases_at_the_last_position():
     assert actions[-2]==('pointer_move',ctx.transform.point(end),None)
     assert actions[-1]==('pointer_up',ctx.transform.point(end),None)
     assert len([a for a in actions if a[0]=='pointer_move'])==12
-    assert ctx.deps.clock.now==pytest.approx(.48)
+    assert ctx.deps.clock.now == pytest.approx(.48 + .20)
 
 
 @pytest.mark.parametrize('size',[Size(1536,864),Size(3072,1728)])
@@ -108,9 +108,16 @@ def test_invalid_drag_coordinates_are_rejected_before_down(start,end,allow):
     assert error.value.reason==StopReason.INPUT_FAILURE and ctx.deps.inputs.actions==[]
 
 
-def test_expired_step_guard_interrupts_fast_burst_and_releases():
+@pytest.mark.parametrize("deadline,expected_moves", [
+    pytest.param(.025, 2, id="moving"),
+    pytest.param(.085, 5, id="holding-at-endpoint"),
+])
+def test_expired_step_guard_interrupts_fast_burst_and_releases(deadline, expected_moves):
     ctx=context()
     assert not ctx.drag('deadline',Point(100,100),Point(100,5638),duration_ms=50,step_ms=10,
                         allow_outside_client=True,frame_check_ms=100,
-                        step_guard=lambda:ctx.deps.clock.now<.025)
-    assert [a[0] for a in ctx.deps.inputs.actions]==['pointer_down','pointer_move','pointer_move','pointer_up']
+                        step_guard=lambda: ctx.deps.clock.now < deadline)
+    assert [a[0] for a in ctx.deps.inputs.actions] == (
+        ['pointer_down'] + ['pointer_move'] * expected_moves + ['pointer_up']
+    )
+    assert deadline <= ctx.deps.clock.now <= deadline + .01

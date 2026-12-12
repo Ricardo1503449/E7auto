@@ -790,10 +790,17 @@ Scroll verification retains the primary displacement gate and adds cumulative pa
 
 Each run retains only its last successful game capture for stop diagnostics. Session cleanup and the worker exception path may write that cached frame once on an unexpected stop, without another capture. Expected stops (including manual stop and insufficient purchase funds) do not write an image. Snapshot failures cannot replace the original stop reason or bypass cleanup; the image shares its run's log retention group.
 
-Chaos stage selection uses a shared guarded drag primitive. Each pointer step has its own
-stop/input lock boundary, window check and active-deadline check. Short bursts throttle
-network/page capture to 100 ms and recheck immediately after release; other callers retain
-per-step capture by default. A held pointer is released before network recovery or on
+Chaos stage selection and blacksmith skill swipes share the guarded drag primitive.
+After the final move, it holds the pointer still for `timing.drag_end_hold_ms` (200 ms)
+before release to reduce inertial scrolling. This time is separate from movement and
+post-release settling. The hold checks stop, window state and the caller's deadline
+at the movement cadence. Interrupted drags go straight to release.
+Each pointer step has its own stop/input lock boundary, window check and active-deadline
+check. Chaos throttles network/page capture to 100 ms during movement and rechecks
+immediately after release. Per-step capture
+remains the default. The blacksmith skill swipe uses `frame_check_ms=None` to check
+the network and panel before pressing and immediately after release. Each move still
+checks the window and manual stop. A held pointer is released before network recovery or on
 stop/error; cleanup never appends further movement or navigation. Stage overscroll explicitly
 allows signed client-relative coordinates beyond the visible client only after a valid
 in-client press on the same window. Clicks, press locations and ordinary moves remain bounded.
