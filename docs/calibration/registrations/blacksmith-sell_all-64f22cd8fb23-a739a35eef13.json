@@ -1,0 +1,52 @@
+{
+  "feature": "blacksmith",
+  "key": "sell_all",
+  "name": "一键出售",
+  "reference": {
+    "path": "C:\\Users\\lxy\\Pictures\\Screenshots\\屏幕截图 2026-12-10 181007.png",
+    "sha256": "3cfc364664876161efd2134b5a9049c2a18aeb59d48a3b8eef33217e28ddd0b3",
+    "client": [
+      54,
+      112,
+      2323,
+      1306
+    ]
+  },
+  "project_baseline": [
+    2322,
+    1306
+  ],
+  "source_crop": [
+    1130,
+    1218,
+    173,
+    44
+  ],
+  "client_crop": [
+    1076,
+    1106,
+    173,
+    44
+  ],
+  "mask": "white_text",
+  "visual_basis": "Unscaled game pixels with a binary alpha selection and the original edge pixels.",
+  "match_roi": [
+    971,
+    1063,
+    380,
+    150
+  ],
+  "candidate_sha256": "64f22cd8fb2359fb67f564bcb82dfb52f4cece3c8f6e60a5ad115f672ad3de17",
+  "validation": {
+    "record": "artifacts\\tasks\\blacksmith\\20261210-204430-harvest-7110aca5\\results\\candidate-replay.json",
+    "record_sha256": "202846f4f6b9dd62a182f1f9d2f6a9c2229b34eaf21a765cd228085fa402cae8",
+    "replayed_frames": 19,
+    "threshold": 0.93,
+    "structure_threshold": 0.85
+  },
+  "user_review": {
+    "result": "approved",
+    "date": "2026-12-10",
+    "png_sha256": "64f22cd8fb2359fb67f564bcb82dfb52f4cece3c8f6e60a5ad115f672ad3de17"
+  }
+}

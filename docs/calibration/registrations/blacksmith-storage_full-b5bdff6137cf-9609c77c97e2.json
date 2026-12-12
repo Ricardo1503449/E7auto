@@ -1,0 +1,57 @@
+{
+  "feature": "blacksmith",
+  "key": "storage_full",
+  "name": "已满",
+  "reference": {
+    "path": "C:\\Users\\lxy\\Pictures\\Screenshots\\屏幕截图 2026-12-10 180957.png",
+    "sha256": "d3f92b8b030952e9b4dac9cb0de4738768e2e16a6700800453eb21de6192e7e1",
+    "client": [
+      37,
+      108,
+      2323,
+      1307
+    ]
+  },
+  "project_baseline": [
+    2322,
+    1306
+  ],
+  "source_crop": [
+    1695,
+    1154,
+    69,
+    35
+  ],
+  "client_crop": [
+    1658,
+    1046,
+    69,
+    35
+  ],
+  "mask": "white_text",
+  "visual_basis": "Unscaled game pixels with a binary alpha selection and the original edge pixels.",
+  "match_roi": [
+    1578,
+    1004,
+    225,
+    117
+  ],
+  "storage_click": [
+    1568,
+    1182
+  ],
+  "click_basis": "User marked the storage-panel click with a red cross in the full scene.",
+  "candidate_sha256": "b5bdff6137cf154ca1debb7db1144a2450ae75ae1665d6c90a12023e2fa5eaa1",
+  "validation": {
+    "record": "artifacts\\tasks\\blacksmith\\20261210-204430-harvest-7110aca5\\results\\candidate-replay.json",
+    "record_sha256": "202846f4f6b9dd62a182f1f9d2f6a9c2229b34eaf21a765cd228085fa402cae8",
+    "replayed_frames": 19,
+    "threshold": 0.93,
+    "structure_threshold": 0.85
+  },
+  "user_review": {
+    "result": "approved",
+    "date": "2026-12-10",
+    "png_sha256": "b5bdff6137cf154ca1debb7db1144a2450ae75ae1665d6c90a12023e2fa5eaa1"
+  }
+}

@@ -127,6 +127,8 @@ def _load_game(root, errors):
 def _load_templates(root, source_path, baseline_size, template_profile, errors):
     catalogs_raw = root.get("template_manifests")
     template_raw = _mapping(root.get("templates", {}), "templates", errors)
+    common_keys = (NETWORK_TEMPLATE_KEYS | NAVIGATION_TEMPLATE_KEYS
+                   if template_profile == "chaos" else COMMON_TEMPLATE_KEYS)
     template_paths: dict[str, Path] = {}
     template_manifest_paths: dict[str, Path] = {}
     template_sizes: dict[str, tuple[int, int]] = {}
@@ -140,20 +142,19 @@ def _load_templates(root, source_path, baseline_size, template_profile, errors):
                 errors.append(f"template_manifests.{profile} is required")
                 continue
             template_manifest_paths[profile] = (source_path.parent / value).resolve()
-        if template_profile == "chaos":
-            value = catalogs.get("chaos")
+        if template_profile in {"chaos", "blacksmith"}:
+            value = catalogs.get(template_profile)
             if not isinstance(value, str) or not value:
-                errors.append("template_manifests.chaos is required")
+                errors.append(f"template_manifests.{template_profile} is required")
             else:
-                template_manifest_paths["chaos"] = (source_path.parent / value).resolve()
+                template_manifest_paths[template_profile] = (source_path.parent / value).resolve()
         for profile in (("common", "shop") if template_profile == "shop" else ("common",)):
             if profile not in template_manifest_paths:
                 continue
             try:
                 registered, sizes = load_template_manifest(
                     template_manifest_paths[profile], (baseline_size.width, baseline_size.height),
-                    keys=(NETWORK_TEMPLATE_KEYS | NAVIGATION_TEMPLATE_KEYS
-                          if template_profile == "chaos" else COMMON_TEMPLATE_KEYS if profile == "common" else None),
+                    keys=common_keys if profile == "common" else None,
                 )
                 if template_paths.keys() & registered.keys():
                     errors.append(f"duplicate template keys in {profile} manifest")
@@ -161,10 +162,7 @@ def _load_templates(root, source_path, baseline_size, template_profile, errors):
                 template_sizes.update(sizes)
             except ValueError as exc:
                 errors.append(str(exc))
-    required_templates = (
-        NETWORK_TEMPLATE_KEYS | NAVIGATION_TEMPLATE_KEYS if template_profile == "chaos"
-        else COMMON_TEMPLATE_KEYS if template_profile == "penguin" else _REQUIRED_TEMPLATES
-    )
+    required_templates = common_keys if template_profile in {"chaos", "blacksmith", "penguin"} else _REQUIRED_TEMPLATES
     if catalogs_raw is not None:
         required_templates = set(required_templates) | NETWORK_TEMPLATE_KEYS
     selected_templates = required_templates if template_profile != "shop" else set(template_raw)
@@ -710,9 +708,9 @@ def _load_network(root, baseline_size, template_sizes, errors):
 
 
 def load_config(
-    path: str | Path, *, template_profile: Literal["shop", "penguin", "chaos"] = "shop"
+    path: str | Path, *, template_profile: Literal["shop", "penguin", "chaos", "blacksmith"] = "shop"
 ) -> AppConfig:
-    if template_profile not in {"shop", "penguin", "chaos"}:
+    if template_profile not in {"shop", "penguin", "chaos", "blacksmith"}:
         raise ConfigError([f"unknown template profile: {template_profile}"])
     source_path = Path(path).resolve()
     errors: list[str] = []

@@ -145,11 +145,12 @@ def test_template_manifest_paths_cannot_escape_feature_directory(installation, p
             with_penguin_config(config)
 
 
-def test_release_verification_uses_source_provenance_for_portable_installation(installation):
+@pytest.mark.parametrize("profile", ["penguin", "blacksmith"])
+def test_release_verification_uses_source_provenance_for_portable_installation(installation, profile):
     assert not (installation / "docs").exists()
     assert verify_template_assets(installation / "assets/templates") == []
-    (installation / "assets/templates/penguin/manifest.json").unlink()
-    assert any("Template manifest" in p and "penguin" in p for p in verify_template_assets(
+    (installation / "assets/templates" / profile / "manifest.json").unlink()
+    assert any("Template manifest" in p and profile in p for p in verify_template_assets(
         installation / "assets/templates"
     ))
 

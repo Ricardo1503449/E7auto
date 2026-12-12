@@ -1,0 +1,72 @@
+{
+  "key": "blacksmith:challenge_retry",
+  "source": {
+    "path": "C:\\Users\\lxy\\Pictures\\Screenshots\\屏幕截图 2026-12-11 174016.png",
+    "sha256": "b0918696169cabe47d18c218acca3a8b8cfcc0a78831ce4830b5028faa694f46",
+    "client_in_source_xywh": [
+      64,
+      108,
+      2322,
+      1306
+    ]
+  },
+  "reference_client": [
+    2322,
+    1306
+  ],
+  "crop_client_xywh": [
+    1204,
+    972,
+    141,
+    35
+  ],
+  "crop_screen_xywh": [
+    1268,
+    1080,
+    141,
+    35
+  ],
+  "edit": "Original light lettering in [1190,970,174,44] from the right action on the failure panel. Select G>=155 and R-B<60, components of at least four pixels, include a one-pixel edge using a 3x3 rectangular kernel. Retain native RGB under binary alpha. All other pixels are transparent.",
+  "retained_pixels": 2950,
+  "candidate_sha256": "d4b1725240e7a32784d464e941946265271cc097a948c7dc4d4893b8b1116043",
+  "review": {
+    "result": "approved",
+    "date": "2026-12-12",
+    "png_sha256": "d4b1725240e7a32784d464e941946265271cc097a948c7dc4d4893b8b1116043"
+  },
+  "validation": {
+    "record": "D:\\E7auto\\artifacts\\tasks\\blacksmith\\20261212-125031-level-challenge-ec16511c\\results\\challenge-template-replay.json",
+    "sha256": "438bb8df1745e8b1ac96a62e76625e813ed701a381de47fd8c58e36d6dfb1f3a",
+    "frames": 39,
+    "originals": 13,
+    "bindings": {
+      "running": {
+        "template": "challenge_retry",
+        "roi": [
+          125,
+          1208,
+          190,
+          67
+        ],
+        "threshold": 0.92,
+        "structure_threshold": 0.7,
+        "click": null
+      },
+      "retry": {
+        "template": "challenge_retry",
+        "roi": [
+          1178,
+          958,
+          192,
+          62
+        ],
+        "threshold": 0.92,
+        "structure_threshold": 0.7,
+        "click": [
+          1274,
+          936
+        ]
+      }
+    }
+  }
+}

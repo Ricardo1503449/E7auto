@@ -1,0 +1,13 @@
+{
+  "feature": "blacksmith",
+  "key": "skill_upgrade_entry",
+  "operation": "retire",
+  "previous_filename": "skill_upgrade_entry.png",
+  "previous_sha256": "6072a5b48a69ca1d104c2857af558a26156c7c0cafebc06e54d73fce9c7284fd",
+  "previous_registration": {
+    "record": "docs/calibration/registrations/blacksmith-skill_upgrade_entry-6072a5b48a69-174957c65283.json",
+    "record_sha256": "174957c65283dd16bcda88e168c02f4d823738389fff42e1b6d2620f081bbc37"
+  },
+  "retirement_reason": "Opening the skill panel uses the orange arrow and retries from the confirmed activity page. The static entry text is no longer used at startup or during recognition.",
+  "date": "2026-12-11"
+}

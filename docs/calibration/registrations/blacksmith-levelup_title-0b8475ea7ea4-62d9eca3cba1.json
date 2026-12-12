@@ -1,0 +1,52 @@
+{
+  "feature": "blacksmith",
+  "key": "levelup_title",
+  "name": "铁匠铺升级",
+  "reference": {
+    "path": "C:\\Users\\lxy\\Pictures\\Screenshots\\屏幕截图 2026-12-10 180950.png",
+    "sha256": "647eaa680fb0c33970c64df6b0f6c51f0cdcb62f9e024837cc88717ebba3e8dc",
+    "client": [
+      37,
+      99,
+      2322,
+      1307
+    ]
+  },
+  "project_baseline": [
+    2322,
+    1306
+  ],
+  "source_crop": [
+    1077,
+    357,
+    239,
+    46
+  ],
+  "client_crop": [
+    1040,
+    258,
+    239,
+    46
+  ],
+  "mask": "white_text",
+  "visual_basis": "Unscaled game pixels with a binary alpha selection and the original edge pixels.",
+  "match_roi": [
+    990,
+    225,
+    340,
+    105
+  ],
+  "candidate_sha256": "0b8475ea7ea4377f48ee2f267e4d65392d020da79275b1e7f81c42ce3747136d",
+  "validation": {
+    "record": "artifacts\\tasks\\blacksmith\\20261210-204430-harvest-7110aca5\\results\\candidate-replay.json",
+    "record_sha256": "202846f4f6b9dd62a182f1f9d2f6a9c2229b34eaf21a765cd228085fa402cae8",
+    "replayed_frames": 19,
+    "threshold": 0.93,
+    "structure_threshold": 0.85
+  },
+  "user_review": {
+    "result": "approved",
+    "date": "2026-12-10",
+    "png_sha256": "0b8475ea7ea4377f48ee2f267e4d65392d020da79275b1e7f81c42ce3747136d"
+  }
+}

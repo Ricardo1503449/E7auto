@@ -47,28 +47,25 @@ class _FunctionCenterPage(QWidget):
             ),
             ModuleCardSpec("penguin_exchange", "红叶换企鹅", "penguin-card-background.png", True),
             ModuleCardSpec("chaos", "自动卡厄思", "chaos-card-background.png", True),
-            ModuleCardSpec("future_3", None, None, False),
+            ModuleCardSpec("blacksmith", "铁匠之路", "blacksmith-card-background.png", True),
         )
+        object_names = {
+            "shop_refresh": "shopModuleCard", "penguin_exchange": "penguinModuleCard",
+            "chaos": "chaosModuleCard", "blacksmith": "blacksmithModuleCard",
+        }
         self._cards_by_id: dict[str, _ModuleCard] = {}
         self._cards: list[_ModuleCard] = []
-        for index, spec in enumerate(specs):
+        for spec in specs:
             image_path = (
                 project_root / "assets" / "ui" / spec.image_filename
                 if spec.image_filename is not None
                 else None
             )
-            object_name = (
-                "shopModuleCard"
-                if spec.module_id == "shop_refresh"
-                else "penguinModuleCard" if spec.module_id == "penguin_exchange"
-                else "chaosModuleCard" if spec.module_id == "chaos"
-                else f"futureModuleCard{index}"
-            )
             card = _ModuleCard(
                 title=spec.title,
                 image_path=image_path,
                 available=spec.available,
-                object_name=object_name,
+                object_name=object_names[spec.module_id],
             )
             if spec.available:
                 card.clicked.connect(

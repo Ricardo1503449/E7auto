@@ -258,7 +258,8 @@ QListView[chaosSetting="true"] {
 }
 QListView[chaosSetting="true"]::item { min-height: 36px; padding: 0 12px; }
 QListView[chaosSetting="true"]::item:selected { background: #e5f3eb; color: #176d3c; }
-QPushButton#startButton, QPushButton#penguinStartButton, QPushButton#chaosStartButton {
+QPushButton#startButton, QPushButton#penguinStartButton, QPushButton#chaosStartButton,
+QPushButton#blacksmithStartButton {
     background: ${primary};
     color: ${surface};
     border: none;
@@ -266,9 +267,12 @@ QPushButton#startButton, QPushButton#penguinStartButton, QPushButton#chaosStartB
     font-size: 20px;
     font-weight: 600;
 }
-QPushButton#startButton:hover, QPushButton#penguinStartButton:hover, QPushButton#chaosStartButton:hover { background: ${primary_hover}; }
-QPushButton#startButton:pressed, QPushButton#penguinStartButton:pressed, QPushButton#chaosStartButton:pressed { background: ${primary_pressed}; }
-QPushButton#startButton:disabled, QPushButton#penguinStartButton:disabled, QPushButton#chaosStartButton:disabled { background: #b8bdc1; color: #eef0f1; }
+QPushButton#startButton:hover, QPushButton#penguinStartButton:hover, QPushButton#chaosStartButton:hover,
+QPushButton#blacksmithStartButton:hover { background: ${primary_hover}; }
+QPushButton#startButton:pressed, QPushButton#penguinStartButton:pressed, QPushButton#chaosStartButton:pressed,
+QPushButton#blacksmithStartButton:pressed { background: ${primary_pressed}; }
+QPushButton#startButton:disabled, QPushButton#penguinStartButton:disabled, QPushButton#chaosStartButton:disabled,
+QPushButton#blacksmithStartButton:disabled { background: #b8bdc1; color: #eef0f1; }
 QScrollBar:vertical {
     width: 10px;
     background: transparent;

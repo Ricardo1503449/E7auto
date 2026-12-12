@@ -1,0 +1,75 @@
+{
+  "key": "blacksmith:challenge_ready",
+  "source": {
+    "path": "C:\\Users\\lxy\\Pictures\\Screenshots\\屏幕截图 2026-12-11 173841.png",
+    "sha256": "036e82aa3cf6a2b16b21c382caf0b91a9660ddb99ec0cffa618921af477d62d9",
+    "client_in_source_xywh": [
+      54,
+      108,
+      2322,
+      1306
+    ]
+  },
+  "reference_client": [
+    2322,
+    1306
+  ],
+  "crop_client_xywh": [
+    1081,
+    263,
+    160,
+    29
+  ],
+  "crop_screen_xywh": [
+    1135,
+    371,
+    160,
+    29
+  ],
+  "edit": "Keep the four original discs at green centroids in [1063,257,196,42], radius 14.5 px. Retain the in-game spacing with a transparent gap between discs. Seed G-R>28, G-B>37, G>108, components larger than 100 pixels. Retain native RGB under binary alpha. All other pixels are transparent.",
+  "retained_pixels": 2648,
+  "candidate_sha256": "bcaaa85c6b80638cf0f48d27c1db1aa92e7e2f9b0f578f044dd20fbcdb6d659e",
+  "review": {
+    "result": "approved",
+    "date": "2026-12-12",
+    "png_sha256": "bcaaa85c6b80638cf0f48d27c1db1aa92e7e2f9b0f578f044dd20fbcdb6d659e"
+  },
+  "validation": {
+    "record": "D:\\E7auto\\artifacts\\tasks\\blacksmith\\20261212-125031-level-challenge-ec16511c\\results\\challenge-template-replay.json",
+    "sha256": "438bb8df1745e8b1ac96a62e76625e813ed701a381de47fd8c58e36d6dfb1f3a",
+    "frames": 39,
+    "originals": 13,
+    "bindings": {
+      "open": {
+        "template": "challenge_ready",
+        "roi": [
+          1058,
+          249,
+          206,
+          58
+        ],
+        "threshold": 0.95,
+        "structure_threshold": 0.8,
+        "click": [
+          1161,
+          236
+        ]
+      },
+      "start": {
+        "template": "challenge_ready",
+        "roi": [
+          1058,
+          1169,
+          206,
+          55
+        ],
+        "threshold": 0.95,
+        "structure_threshold": 0.8,
+        "click": [
+          1161,
+          1147
+        ]
+      }
+    }
+  }
+}

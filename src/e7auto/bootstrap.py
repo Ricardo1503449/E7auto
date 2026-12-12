@@ -5,6 +5,7 @@ from e7auto.core.domain import RuntimeSnapshot, StopReason
 from e7auto.runtime.session import RuntimeSession
 from e7auto.runtime.stop_control import StopController
 from e7auto.runtime.contracts import RunPolicy
+from e7auto.features.blacksmith.flow import BlacksmithFlow
 from e7auto.features.shop.flow import ShopFlow
 from e7auto.features.penguin.flow import PenguinFlow
 from e7auto.features.chaos.flow import ChaosFlow
@@ -31,7 +32,7 @@ RUN_POLICY = RunPolicy(
 
 def create_network_service(config, templates, feature_id):
     """Use match for baseline network text and retain each scaled text path."""
-    if feature_id not in {"shop", "penguin", "chaos"}:
+    if feature_id not in {"shop", "penguin", "chaos", "blacksmith"}:
         raise ValueError(f"Unknown feature: {feature_id}")
     if config.network is None:
         raise ValueError("Production sessions require shared network configuration")
@@ -45,7 +46,7 @@ def create_network_service(config, templates, feature_id):
 
 def create_production_session(config, feature_id, overlay, logger, on_snapshot, control=None):
     """Called by the worker thread; native capture must never be imported at module scope."""
-    if feature_id not in {"shop", "penguin", "chaos"}:
+    if feature_id not in {"shop", "penguin", "chaos", "blacksmith"}:
         raise ValueError(f"Unknown feature: {feature_id}")
     templates = TemplateRepository(config)
     if feature_id == "shop":
@@ -54,6 +55,9 @@ def create_production_session(config, feature_id, overlay, logger, on_snapshot, 
     elif feature_id == "penguin":
         from e7auto.features.penguin.vision import PenguinVision
         vision = PenguinVision(config, templates)
+    elif feature_id == "blacksmith":
+        from e7auto.features.blacksmith.vision import BlacksmithVision
+        vision = BlacksmithVision(config, templates)
     else:
         from e7auto.features.chaos.vision import ChaosVision
         vision = ChaosVision(config, templates)
@@ -156,5 +160,12 @@ class AutomationSession:
         initial = RuntimeSnapshot.chaos_run(run_id or uuid.uuid4().hex[:12], round_limit)
         return self._runner.run(
             initial, lambda control, publisher: ChaosFlow(self._config, self._dependencies, control, publisher),
+            RUN_POLICY,
+        )
+
+    def run_blacksmith(self, run_id: str | None = None) -> RuntimeSnapshot:
+        initial = RuntimeSnapshot.blacksmith_run(run_id or uuid.uuid4().hex[:12])
+        return self._runner.run(
+            initial, lambda control, publisher: BlacksmithFlow(self._config, self._dependencies, control, publisher),
             RUN_POLICY,
         )

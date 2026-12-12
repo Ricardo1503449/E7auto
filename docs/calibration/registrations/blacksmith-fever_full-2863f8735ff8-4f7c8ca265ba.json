@@ -1,0 +1,52 @@
+{
+  "feature": "blacksmith",
+  "key": "fever_full",
+  "name": "100%",
+  "reference": {
+    "path": "C:\\Users\\lxy\\Pictures\\Screenshots\\屏幕截图 2026-12-10 194530.png",
+    "sha256": "6b28311827c4f1ab0e5e6d175f948931a6d15fd4a04e02e8f79c14a2d7c0e5d8",
+    "client": [
+      56,
+      108,
+      2323,
+      1307
+    ]
+  },
+  "project_baseline": [
+    2322,
+    1306
+  ],
+  "source_crop": [
+    1877,
+    1299,
+    111,
+    32
+  ],
+  "client_crop": [
+    1821,
+    1191,
+    111,
+    32
+  ],
+  "mask": "fever_text",
+  "visual_basis": "Unscaled game pixels with a binary alpha selection and the original edge pixels.",
+  "match_roi": [
+    1763,
+    1143,
+    225,
+    142
+  ],
+  "candidate_sha256": "2863f8735ff81a8e47b9a10ca18294abedc6293fa056647f8443dc2ce9f775d3",
+  "validation": {
+    "record": "artifacts\\tasks\\blacksmith\\20261210-204430-harvest-7110aca5\\results\\candidate-replay.json",
+    "record_sha256": "202846f4f6b9dd62a182f1f9d2f6a9c2229b34eaf21a765cd228085fa402cae8",
+    "replayed_frames": 19,
+    "threshold": 0.9,
+    "structure_threshold": 0.83
+  },
+  "user_review": {
+    "result": "approved",
+    "date": "2026-12-10",
+    "png_sha256": "2863f8735ff81a8e47b9a10ca18294abedc6293fa056647f8443dc2ce9f775d3"
+  }
+}

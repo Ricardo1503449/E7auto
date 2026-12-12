@@ -16,6 +16,7 @@ class RunState(str, Enum):
     GROWING_PENGUINS = "growing_penguins"
     RETURNING_MAIN = "returning_main"
     EXPLORING_CHAOS = "exploring_chaos"
+    BLACKSMITHING = "blacksmithing"
     STOPPED = "stopped"
 
 
@@ -29,6 +30,17 @@ class OverlayActivityStatus(str, Enum):
     RETURNING = "返回主界面中"
     RUNNING = "运行中"
     COMPLETED = "已完成"
+    BLACKSMITH_ENTERING = "进入活动中"
+    BLACKSMITH_WAITING = "等待收菜"
+    BLACKSMITH_SELLING = "出售装备中"
+    BLACKSMITH_CLAIMING_REWARDS = "领取任务奖励中"
+    BLACKSMITH_FEVER_STARTING = "开启狂暴中"
+    BLACKSMITH_FEVER_RETRY = "狂暴重试中"
+    BLACKSMITH_CLOSING_UPGRADE = "关闭升级弹窗中"
+    BLACKSMITH_UPGRADING_SKILLS = "升级技能中"
+    BLACKSMITH_CHALLENGE_STARTING = "开启挑战中"
+    BLACKSMITH_CHALLENGING = "挑战进行中"
+    BLACKSMITH_CHALLENGE_RETRY = "重新挑战中"
     STOPPED = "已停止"
 
 
@@ -126,6 +138,11 @@ class RuntimeSnapshot:
         if self.feature_id != "penguin_exchange" or self.purchases_completed >= self.purchase_limit:
             raise ValueError("penguin purchase would exceed the configured limit")
         return replace(self, purchases_completed=self.purchases_completed + 1)
+
+    @classmethod
+    def blacksmith_run(cls, run_id: str) -> "RuntimeSnapshot":
+        return cls(run_id=run_id, state=RunState.PREPARING, targets=(),
+                   refresh_spent=0, refresh_limit=0, feature_id="blacksmith")
 
     @classmethod
     def initial(

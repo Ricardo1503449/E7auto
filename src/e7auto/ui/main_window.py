@@ -13,6 +13,7 @@ from e7auto.ui.pages.function_center import _FunctionCenterPage
 from e7auto.ui.pages.shop import _ShopFeaturePage
 from e7auto.ui.pages.penguin import _PenguinFeaturePage
 from e7auto.ui.pages.chaos import _ChaosFeaturePage
+from e7auto.ui.pages.blacksmith import _BlacksmithFeaturePage
 from e7auto.ui.pages.application import _AboutPage, _SettingsPage
 from e7auto.ui.navigation import _Sidebar
 from e7auto.ui.window_chrome import _TitleBar, _ResizeHandle
@@ -97,6 +98,7 @@ class MainWindow(QMainWindow):
         self._shop_feature_page = _ShopFeaturePage(project_root)
         self._penguin_feature_page = _PenguinFeaturePage()
         self._chaos_feature_page = _ChaosFeaturePage()
+        self._blacksmith_feature_page = _BlacksmithFeaturePage()
         self._about_page = _AboutPage(project_root)
         self._update_controller = UpdateController(project_root / "state" / "update_status.json", self)
         self._update_installer = UpdateInstaller(project_root, self, diagnostic=self._update_controller.log_event)
@@ -123,6 +125,7 @@ class MainWindow(QMainWindow):
         self._pages.addWidget(self._shop_feature_page)
         self._pages.addWidget(self._penguin_feature_page)
         self._pages.addWidget(self._chaos_feature_page)
+        self._pages.addWidget(self._blacksmith_feature_page)
         self._pages.addWidget(self._about_page)
         self._pages.addWidget(self._settings_page)
         self._pages.setCurrentWidget(self._function_center_page)
@@ -150,12 +153,14 @@ class MainWindow(QMainWindow):
             "shop_refresh": self._shop_feature_page,
             "penguin_exchange": self._penguin_feature_page,
             "chaos": self._chaos_feature_page,
+            "blacksmith": self._blacksmith_feature_page,
         }
         self._function_center_page.module_requested.connect(self._show_module_page)
         self._chaos_feature_page.start_button.clicked.connect(self._start_chaos_run)
         self._penguin_feature_page.start_button.clicked.connect(self._start_penguin_run)
         self._shop_feature_page.start_button.clicked.connect(self._start_run)
-        for page in self._module_pages.values():
+        self._blacksmith_feature_page.start_button.clicked.connect(self._start_blacksmith_run)
+        for page in (self._shop_feature_page, self._penguin_feature_page, self._chaos_feature_page):
             page.limit_input.textChanged.connect(self._on_limit_text_changed)
         self._resize_handles = self._create_resize_handles()
         self.setStyleSheet(MAIN_WINDOW_STYLE)
@@ -217,7 +222,8 @@ class MainWindow(QMainWindow):
         self._selected_section = "home"
         self._sidebar.set_current("home")
         self._pages.setCurrentWidget(page)
-        page.limit_input.setFocus()
+        focus_target = getattr(page, "limit_input", page.start_button)
+        focus_target.setFocus()
 
     @Slot(str)
     def _show_section(self, section: str) -> None:
@@ -326,11 +332,15 @@ class MainWindow(QMainWindow):
     def _start_chaos_run(self) -> None:
         self._launch_run("chaos")
 
+    @Slot()
+    def _start_blacksmith_run(self) -> None:
+        self._launch_run("blacksmith")
+
     def _launch_run(self, feature: str) -> None:
         if self._is_busy() or self._close_requested or self._dialog_host.active:
             return
         page = {"shop": self._shop_feature_page, "penguin": self._penguin_feature_page,
-                "chaos": self._chaos_feature_page}[feature]
+                "chaos": self._chaos_feature_page, "blacksmith": self._blacksmith_feature_page}[feature]
         limit = page.limit_value()
         if limit is None:
             page.limit_input.setFocus()
@@ -382,17 +392,18 @@ class MainWindow(QMainWindow):
         self._pending_run_result = None
         self._active_run_page.show_status("")
         configure = {"shop": self._overlay.configure, "penguin": self._overlay.configure_penguins,
-                     "chaos": self._overlay.configure_chaos}[request.feature]
+                     "chaos": self._overlay.configure_chaos,
+                     "blacksmith": self._overlay.configure_blacksmith}[request.feature]
         configure(config)
         self._overlay.start_elapsed_timer()
         self._set_run_controls(True)
         limits = {"shop": {}, "penguin": {"purchase_limit": request.limit},
-                  "chaos": {"round_limit": request.limit}}[request.feature]
+                  "chaos": {"round_limit": request.limit}, "blacksmith": {}}[request.feature]
         thread = QThread(self)
         worker = AutomationWorker(
             config, request.limit if request.feature == "shop" else 0,
             request.buy_friendship_points, self._project_root, self._overlay,
-            continuous_refresh=request.continuous_refresh, **limits,
+            continuous_refresh=request.continuous_refresh, feature=request.feature, **limits,
             report_recorder=(self._reporting_controller.recorder(continuous_refresh=request.continuous_refresh)
                              if request.feature == "shop" else None),
         )
@@ -424,11 +435,14 @@ class MainWindow(QMainWindow):
     @Slot(object)
     def _on_snapshot(self, snapshot: RuntimeSnapshot) -> None:
         if not snapshot.is_final and snapshot.state not in {RunState.IDLE, RunState.PREPARING, RunState.STOPPED}:
-            feature = {'shop_refresh': 'shop', 'penguin_exchange': 'penguin'}.get(snapshot.feature_id, snapshot.feature_id)
+            feature = {'shop_refresh': 'shop', 'penguin_exchange': 'penguin', 'blacksmith': None}.get(
+                snapshot.feature_id, snapshot.feature_id,
+            )
             self._reporting_controller.feature_running(feature)
         self._overlay.update_snapshot(snapshot)
         if snapshot.state in {RunState.SCANNING_TOP, RunState.SCANNING_BOTTOM, RunState.PURCHASING, RunState.REFRESHING,
-                              RunState.ENTERING_SANCTUARY, RunState.GROWING_PENGUINS, RunState.RETURNING_MAIN, RunState.EXPLORING_CHAOS}:
+                              RunState.ENTERING_SANCTUARY, RunState.GROWING_PENGUINS, RunState.RETURNING_MAIN,
+                              RunState.EXPLORING_CHAOS, RunState.BLACKSMITHING}:
             self._entered_inventory = True
 
     @Slot(object)

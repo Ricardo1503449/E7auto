@@ -177,13 +177,13 @@ an explicit flow factory and `RunPolicy`; it does not choose or import feature i
 `RuntimeContext` carries one run's shared state. Shop cache invalidation is an injected recovery
 callback, not a network-service dependency on shop fields.
 
-Network recovery is one injected `NetworkService` for all three features. Bootstrap
+Network recovery is one injected `NetworkService` for all four features. Bootstrap
 composes it with the shared `NetworkVision`; feature vision contracts no longer
 dispatch network recognition. Network pixels and configuration remain independent
-of feature implementations. Per the user's 2026-11-11 authorization, both network
-text targets use `match` in all three features when the complete client matches
+of feature implementations. Both network
+text targets use `match` in every feature when the complete client matches
 the configured 2322x1306 baseline. Cropped views retain that parent transform.
-Scaled clients keep their existing entry points: shop/penguin use `match`, Chaos
+On scaled clients, shop, penguin and blacksmith use `match`. Chaos
 uses `locate_all(limit=1)`. The shared matching algorithms, text ROIs, 0.90/0.80
 gates and fixed retry click are unchanged; baseline Chaos text anchors now come
 directly from `match`, without the old scene adapter's center rounding.
@@ -231,7 +231,7 @@ progress or input budgets; capture, input, active time and stop guards remain sh
 
 `configuration/daily_reset.py` loads six common/daily_reset templates and
 their internal.yaml settings only for explicit consumers. Chaos adapts these shared
-scenes to its existing vision contract; shop/penguin load only their explicit common
+scenes to its existing vision contract; shop, penguin and blacksmith load only their explicit common
 keys, so missing date-reset resources do not affect their startup. The five resources
 were placed in common immediately at the user's request, ahead of a second consumer.
 The buff title uses its popup-header ROI, excluding the small home-screen buff label.
@@ -685,7 +685,7 @@ Successful completion events retain their measured durations and flush before
 the next capture or at final close, so logging cannot age a just-validated frame
 before delivery. Logging exceptions cannot replace capture or guard errors.
 Recovery does not send inputs, pause business clocks or change either native
-recognition branch; all three features share the same adapter policy.
+recognition branch; all four features share the same adapter policy.
 
 ## Inventory algorithm
 
@@ -754,27 +754,92 @@ confirmation and bounded close retries still use the existing transition helper.
 
 `ui/pages/penguin.py` owns the purchase-limit input, read-only estimated leaf cost (`limit * 5100`, thousands-separated or `—` for invalid input), start button. The estimate reads no game balance. `StatsOverlay` switches between shop statistics and the three penguin lines while retaining drag/collapse. Reconfiguring hides stale labels before deferred Qt deletion. Returning to the function center after a stop hides the overlay; opening a settings page keeps it hidden until the next run positions it. Only one task can run at once.
 
-Shop, sanctuary and Chaos pass the confirmed main-screen observation directly to `RuntimeContext.enter_with_retry`. Each click waits for a stable destination using `timing.entry_timeout_ms`. On timeout, a fresh recheck uses the same budget and prioritizes the destination. A stable destination completes the entry immediately. Only stable main-screen evidence authorizes a second and final click. Both waits honor manual stop and all clicks use guarded input. After sanctuary arrival, the confirmed forest entry can supply the next click. Purchase submissions use their own confirmation flow.
+Shop, sanctuary, Chaos and blacksmith pass the confirmed main-screen observation directly to `RuntimeContext.enter_with_retry`. Each click waits for a stable destination using `timing.entry_timeout_ms`. On timeout, a fresh recheck uses the same budget and prioritizes the destination. A stable destination completes the entry immediately. Only stable main-screen evidence authorizes a second and final click. Both waits honor manual stop and all clicks use guarded input. After sanctuary arrival, the confirmed forest entry can supply the next click. Purchase submissions use their own confirmation flow.
 
 Function-center shop and penguin backgrounds both use `_ModuleCard._draw_cover_pixmap`: aspect-preserving cover scaling, centered cropping, `_IMAGE_ZOOM=1.0`, smooth interpolation and a scaled-size cache. The approved penguin v6 image is `assets/ui/penguin-card-background.png`; the shared card also supplies rounded clipping and the left-side title gradient. There is no penguin-specific scaling override.
 
+## Blacksmith activity
+
+`features/blacksmith` uses the shared preparation, guarded input, network recovery and
+startup navigation. Its scene detector recognizes the shop level-up dialog, storage and
+the skill panel and challenge screens before checking activity controls. The activity title confirms arrival
+and return from another page. Once confirmed, the flow reads the reward border, counter, skill arrow,
+challenge dots and FEVER from fresh frames using that activity confirmation. It rechecks the title if none
+of those controls is visible. A recognized interruption, a
+page-changing click or network recovery clears it. Transition and recovery frames establish
+the current page again before business inputs resume.
+The storage counter is read as `count/capacity` from its own ROI with shared digit glyphs.
+The slash and both numbers must be readable, with a positive capacity at least as large
+as the current count. The counter decoder segments brown and orange digits in that ROI.
+
+Blacksmith transitions use the shared bounded retry. A response disables further retries.
+The source page and original control must still qualify on three consecutive fresh frames.
+The shared check compares those frames with each other, allowing a control to settle
+at a different position after the first click. Each confirmed storage dialog receives one sale submission.
+Opening or retrying storage requires three consecutive valid counts at or above 40.
+The sale keeps its original confirmation deadline through recovery and upgrade dismissal
+until three consecutive valid counts below 40 appear on the activity page.
+
+The activity closes shop level-ups, claims quest rewards, sells equipment at the count threshold,
+upgrades skills, runs available level challenges, then enables FEVER. Three consecutive hits on the reward border authorize a
+click at the matched card center. The latest three frames can qualify the next click once
+1.5 seconds have elapsed. After a click, five seconds of observed activity without the border
+end collection. Any border hit restarts this timer. Time behind a dialog or in recovery is excluded.
+
+The skill entry and the five visible cards use the same arrow template in
+separate regions. One arrow hit on the activity opens the skill panel. A missed opening
+click can be retried once after at least three seconds if three fresh frames in a row
+show the normal activity page. An observed transition response disables the retry.
+If a shop level-up interrupts skill entry, an upgrade or the back click, the flow dismisses
+it and resumes on the confirmed page. The activity page resumes its normal priorities.
+Each panel frame is scanned left to right. The first arrow selects the matching card's
+button. After a click the flow continues observing, then uses a fresh frame at least
+1.5 seconds later to click or swipe so replacement cards can move into place.
+After one second without an arrow on the first view, the flow rechecks the cards
+on the frame immediately before pressing. A visible arrow takes priority over the swipe.
+Otherwise it drags left once by five card spacings. Six moves of 340 baseline pixels at 10 ms intervals cover 2040 pixels. Both views share the same
+five-second absence timer, including the initial second and the swipe. An arrow
+resets the timer. The flow returns after observing the second view and reaching
+five seconds without an arrow.
+The shared retry confirms the return to the activity page.
+
+Three consecutive matches of all four green dots open the level challenge. The same
+template at the bottom of the prompt identifies the start button. The challenge and
+activity share a title, so the lower-left retry label takes precedence over both the
+visible and cached title. One sighting starts a passive wait that checks only the two
+result controls. The wait survives a missing label and network recovery, with no dialog
+deadline. A failure starts a fresh round using the right-hand retry button. A success
+confirms the reward and waits for the activity or a shop level-up dialog on fresh frames.
+Opening, starting, retrying and confirming each use the shared bounded click retry.
+An unchanged failure dialog belongs to the pending click. Separate failed rounds have
+no attempt limit.
+
+FEVER keeps its own count through activity interruptions and network recovery. One `100%` hit
+on a confirmed activity authorizes a click after any required response interval. Each charge
+allows three total clicks at least three seconds apart. Three consecutive frames of the
+confirmed activity without a `100%` match confirm activation and reset the count. Storage,
+skill panels, challenges, level-up dialogs and network recovery interrupt that streak. If three fresh
+activity frames still show `100%` after the last click's
+three-second response interval, the run stops on recognition timeout and leaves the game
+on its current screen. The overlay shows elapsed time and current status.
+
 ## Shared numeric recognition
 
-Shop Sky Stone balances and penguin purchase prices use `vision/digits.py` with one registered native-font 0–9 PNG set at every client size. The screenshot wide-zero asset and its extra candidate branch are retired. Runtime loading requires no TTF renderer, external extraction project or game-process access.
+Shop Sky Stone balances, penguin purchase prices, and blacksmith storage counts use `vision/digits.py` with one registered native-font 0–9 PNG set at every client size. The screenshot wide-zero asset and its extra candidate branch are retired. Runtime loading requires no TTF renderer, external extraction project or game-process access.
 
-The approved shared classifier compares Gaussian-smoothed, centered, unit-normalized 32 x 48 glyph features. `vision.digit_smoothing_sigma` is required, finite and in `(0, 4]`, currently 2.0 normalized-canvas pixels. It batches the existing nine translations and stroke variants, selects each digit class's maximum and uses expected width only for ties. Only immutable reference features are cached across queries and client sizes. Original-pixel color segmentation, digit-run geometry, ROIs and feature-owned acceptance rules remain: shop confidence/margin 0.80/0.08 and penguin 0.80/0.06. These are similarity gates, not estimated correctness probabilities. See [the scoped validation and limitations](../validation/shop/SHOP_RECOGNITION_VALIDATION.md).
+The approved shared classifier compares Gaussian-smoothed, centered, unit-normalized 32 x 48 glyph features. `vision.digit_smoothing_sigma` is required, finite and in `(0, 4]`, currently 2.0 normalized-canvas pixels. It batches the existing nine translations and stroke variants, selects each digit class's maximum and uses expected width only for ties. Only immutable reference features are cached across queries and client sizes. Each feature owns its original-pixel color segmentation, digit-run geometry and ROI. The confidence and margin gates are 0.80 and 0.08 for shop, 0.80 and 0.06 for penguin, and 0.88 and 0.10 for blacksmith. See [the scoped shop and penguin validation](../validation/shop/SHOP_RECOGNITION_VALIDATION.md).
 
 ## Template ownership and loading
 
-Templates are grouped under `assets/templates/shop`, `penguin`, and `common/{digits,network,navigation}`. Shop startup loads 33 shop/shared images; penguin startup selects 15 shared images before adding its 13 validated controls. It does not read shop-only image files. The common YAML structure remains validated for both features. Historical manifests live in `docs/calibration`; the runtime penguin manifest stays beside its images. Future features follow [the template organization contract](../development/TEMPLATES.md).
+Each feature loads its own catalog and its explicit shared dependencies. The shop loads 41 images. The penguin and blacksmith flows each start with 23 shared images and add 13 and 12 controls respectively. Chaos selects additional resources by lineup and target stage. Runtime manifests stay beside the images. Source records live in `docs/calibration`. See [template ownership](../development/TEMPLATES.md).
 
 ### Shared main-screen column and recognition configuration
 
-Both entry detectors read `rois.left_icon_column` and their respective `vision.entry_thresholds` (color and structure). Other penguin controls and price-digit thresholds also come from YAML. `resources/manifest.py` loads common/shop/penguin catalogs using the same baseline, contained-path, PNG-dimension and SHA-256 checks. Catalog `source.crop` describes provenance only and cannot generate or override search rectangles. The catalogs are runtime resources; source screenshots and historical calibration records are not runtime dependencies. Feature loading remains isolated (33 shop/shared images or 28 penguin/shared images).
+Shop and penguin entry detection uses `rois.left_icon_column` and feature-specific color and structure thresholds under `vision.entry_thresholds`. The blacksmith entry uses `blacksmith.scenes.home_entry`. Each catalog goes through the same baseline, path, dimensions and SHA-256 checks in `resources/manifest.py`. The runtime reads search regions from YAML. Catalog crop coordinates document the original image.
 
 ### Shared startup navigation and bounded wake
 
-Shop, penguin and Chaos initial entry use `RuntimeContext.wait_startup_icon`. The feature entry has priority on every frame. An absent entry enables shared menu detection; three stable menu observations start a bounded menu/tavern return, then the same feature entry confirms home. `vision/navigation.py` is composed into all three vision adapters and uses the existing matcher; its three explicit common resources and typed settings are loaded from `startup_navigation`. No feature imports another feature or changes the baseline matching algorithm.
+All four features start with `RuntimeContext.wait_startup_icon`. The feature entry has priority on every frame. An absent entry enables shared menu detection; three stable menu observations start a bounded menu/tavern return, then the same feature entry confirms home. `vision/navigation.py` is composed into all four vision adapters and uses the existing matcher; its three explicit common resources and typed settings are loaded from `startup_navigation`. No feature imports another feature or changes the baseline matching algorithm.
 
 Each return step waits three active seconds after input completion, with at most two clicks. Only the currently visible, stable source button and an absent destination authorize a retry; failure stops without wake fallback or restarting the return. The tavern is not searched at initial startup before a menu click. Runtime-local return state and attempt counts survive network recovery, while interrupted frames and stability are discarded. Stop/window/input guards and client anchors remain shared.
 

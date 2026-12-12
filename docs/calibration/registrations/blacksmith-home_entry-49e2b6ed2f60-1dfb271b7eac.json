@@ -1,0 +1,52 @@
+{
+  "feature": "blacksmith",
+  "key": "home_entry",
+  "name": "阿蒂娜的铁匠之路入口图标",
+  "reference": {
+    "path": "C:\\Users\\lxy\\Pictures\\Screenshots\\屏幕截图 2026-12-10 192918.png",
+    "sha256": "1f8119dbef3011a49aada795ceb2839a16c87fe52f756b5dd31c3426e1e0b5c4",
+    "client": [
+      56,
+      108,
+      2322,
+      1306
+    ]
+  },
+  "project_baseline": [
+    2322,
+    1306
+  ],
+  "source_crop": [
+    1170,
+    1233,
+    72,
+    78
+  ],
+  "client_crop": [
+    1114,
+    1125,
+    72,
+    78
+  ],
+  "mask": "white_icon",
+  "visual_basis": "Unscaled game pixels with a binary alpha selection and the original edge pixels.",
+  "match_roi": [
+    889,
+    1084,
+    991,
+    204
+  ],
+  "candidate_sha256": "49e2b6ed2f609c002fde272ded02c96720a7ffcdd6eca60e8fedfd00e8555c46",
+  "validation": {
+    "record": "artifacts\\tasks\\blacksmith\\20261210-204430-harvest-7110aca5\\results\\candidate-replay.json",
+    "record_sha256": "202846f4f6b9dd62a182f1f9d2f6a9c2229b34eaf21a765cd228085fa402cae8",
+    "replayed_frames": 19,
+    "threshold": 0.89,
+    "structure_threshold": 0.82
+  },
+  "user_review": {
+    "result": "approved",
+    "date": "2026-12-10",
+    "png_sha256": "49e2b6ed2f609c002fde272ded02c96720a7ffcdd6eca60e8fedfd00e8555c46"
+  }
+}

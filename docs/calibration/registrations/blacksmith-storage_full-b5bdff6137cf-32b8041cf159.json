@@ -1,0 +1,17 @@
+{
+  "feature": "blacksmith",
+  "key": "storage_full",
+  "operation": "retire",
+  "previous_filename": "storage_full.png",
+  "previous_sha256": "b5bdff6137cf154ca1debb7db1144a2450ae75ae1665d6c90a12023e2fa5eaa1",
+  "previous_registration": {
+    "record": "docs/calibration/registrations/blacksmith-storage_full-b5bdff6137cf-9609c77c97e2.json",
+    "record_sha256": "9609c77c97e2bd8fef56dd23c0b7135dc9f7c6b2051cbc14a2e9e2bda95fa570"
+  },
+  "retirement_reason": "Equipment sales use the parsed count. Brown and orange digits are recognized directly in the same counter region.",
+  "validation": {
+    "actual_and_scaled_replays": 24,
+    "small_client_digit_tests": 2
+  },
+  "date": "2026-12-11"
+}

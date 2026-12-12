@@ -10,6 +10,7 @@ from PySide6.QtCore import QThread
 from e7auto.configuration.loader import load_config
 from e7auto.configuration.models import AppConfig, ConfigError, LoggingConfig
 from e7auto.core.domain import StopReason
+from e7auto.features.blacksmith.configuration import with_blacksmith_config
 from e7auto.features.chaos.configuration import with_chaos_config
 from e7auto.features.penguin.configuration import with_penguin_config
 from e7auto.logging.run import RunLogManager
@@ -17,7 +18,7 @@ from e7auto.logging.run import RunLogManager
 
 @dataclass(frozen=True, slots=True)
 class RunRequest:
-    feature: Literal["shop", "penguin", "chaos"]
+    feature: Literal["shop", "penguin", "chaos", "blacksmith"]
     limit: int
     buy_friendship_points: bool = False
     continuous_refresh: bool = False
@@ -49,6 +50,8 @@ class PreparationThread(QThread):
                                            lineup_id=self.request.lineup_id)
             elif self.request.feature == "penguin":
                 config = with_penguin_config(config)
+            elif self.request.feature == "blacksmith":
+                config = with_blacksmith_config(config)
             if not self.cancelled.is_set():
                 self.config = config
         except Exception as exc:

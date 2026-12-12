@@ -2,14 +2,14 @@
 
 ## 统一网络恢复
 
-三种功能均通过RuntimeContext使用bootstrap显式注入的NetworkService；功能视觉类和场景表不分派网络识别。
+四项功能均通过RuntimeContext使用bootstrap显式注入的NetworkService；功能视觉类和场景表不分派网络识别。
 NetworkVision只处理像素，NetworkService负责等待、重试、状态恢复、恢复通知及等待耗时扣除；只读probe不点击、不改变运行状态。
 拖动发现网络阻塞时先释放按键，再调用恢复入口。运行状态由每个RuntimeContext独立保存。
 
 网络模板、ROI、颜色/结构门槛及消失确认参数统一放在internal.yaml的network区块，不再放到功能默认门槛、vision.template_structure_thresholds或chaos场景中。
 八张水晶姿态为同一身份，颜色0.90、结构0.60在同帧同候选同位置同时满足；两类原文字维持原ROI及0.90/0.80。
 2026-11-11用户明确授权两类网络文字的基准入口统一为match，卡厄思不再走locate_all(limit=1)及旧场景中心取整；重试仍点击原配置点。
-按FrameView保存的完整客户区尺寸与配置基准2322×1306判断，子视图大小不参与分流。非基准保留商店/企鹅match、卡厄思locate_all(limit=1)，不改公共匹配算法。
+按FrameView保存的完整客户区尺寸与配置基准2322×1306判断，子视图大小不参与分流。非基准窗口中，商店、企鹅和铁匠之路使用 `match`，卡厄思使用 `locate_all(limit=1)`。
 网络等待显示现有“重连中”，不设总等待超时，保留手动停止、窗口及截图异常守卫。只有无水晶且异常文字与重试文字同帧命中才允许原重试点击。
 三类信号连续缺失至少三张新帧且持续300ms后恢复，两条件同时累计；100ms采样时通常需四帧跨满300ms。水晶自行消失无需弹窗或重试。
 当前业务等待通过runtime.capture.RecoveryProbe将原单帧检测交给恢复循环，只有网络信号均缺失的新帧参与原业务确认；任一网络信号重现同时清空两类连续证据。
@@ -74,6 +74,7 @@ penguin_purchase_body_confidence，省略时沿用penguin_control_confidence；�
 | `src/e7auto/runtime/` | 会话、窗口守卫、截图、输入锁、网络恢复、导航、快照与性能统计 |
 | `src/e7auto/features/shop/` | 商店流程、商品扫描/购买、刷新策略、滚动及专用识别 |
 | `src/e7auto/features/penguin/` | 企鹅流程、专用识别、资源配置校验及接口 |
+| `src/e7auto/features/blacksmith/` | 铁匠之路活动流程、技能和挑战、保管箱件数识别与资源配置 |
 | `src/e7auto/features/chaos/events/` | 通用前置文本入口、显式事件分派和每事件独立处理器；公共能力通过EventContext注入 |
 | `src/e7auto/vision/` | 共用模板匹配、数字字形、帧适配和网络识别 |
 | `src/e7auto/resources/` | 模板清单完整性校验、图片读取 |
@@ -89,7 +90,7 @@ penguin_purchase_body_confidence，省略时沿用penguin_control_confidence；�
 
 UI入口仍在 `ui/__init__.py`；源码调用使用明确模块。旧 `automation/`、根部 `config.py`、`vision.py` 等入口已迁移，项目内脚本和测试已同步，不保留无调用方的转发实现。机器规则中的legacy_modules是禁止新代码引用的旧入口名单。测试替换依赖时，替换实际使用者，例如 `e7auto.ui.main_window.QThread`、`e7auto.bootstrap.TemplateRepository`。
 
-`bootstrap.AutomationSession` 保留商店/企鹅启动请求，`runtime.session.RuntimeSession` 接收流程工厂和停止策略，管理单轮生命周期。`ShopFlow` 与 `PenguinFlow` 平级组合 `RuntimeContext`，互不导入或继承。网络恢复只更新共享恢复代次、计时和状态，通过回调使各功能失效旧证据；当前业务等待使用有代次绑定的重连新帧交接。`StopController` 分离短时停止状态锁与输入串行锁，停止请求不等待原生输入及日志；输入取得串行锁后检查停止状态，已经获准的单次操作可完成必要的释放。商店 `scrolling.py` 通过窄回调使用受控输入、截图、计时与识别，不持有流程对象。
+`bootstrap.AutomationSession` 为商店、企鹅、卡厄思和铁匠之路提供独立入口，`runtime.session.RuntimeSession` 接收流程工厂和停止策略，管理单轮生命周期。各功能流程分别组合 `RuntimeContext`，互不导入或继承。网络恢复只更新共享恢复代次、计时和状态，通过回调使各功能失效旧证据；当前业务等待使用有代次绑定的重连新帧交接。`StopController` 分离短时停止状态锁与输入串行锁，停止请求不等待原生输入及日志；输入取得串行锁后检查停止状态，已经获准的单次操作可完成必要的释放。商店 `scrolling.py` 通过窄回调使用受控输入、截图、计时与识别，不持有流程对象。
 
 初始状态通知在会话的try/finally保护范围内，仍先于停止检查和流程创建；通知异常不得开始功能流程，后续仍尝试清缓存、关闭截图服务和日志。会话收尾分别尝试功能清理和截图服务关闭，清理异常追加到原始停止详情，不覆盖业务停止原因。最终状态回调或收尾日志失败也不能跳过日志关闭；日志关闭错误仍交给worker兜底。卡厄思即使重置识别或一个线程池关闭失败，也继续尝试另一线程池及最后一帧释放。
 
@@ -130,7 +131,7 @@ ToastGeneric使用系统默认提示音，音量和勿扰策略由Windows控制�
 Windows桌面发送明确标注的测试通知，等待横幅结束及进程退出，再通过GetHistory仅
 读取E7auto自身的记录。仅Show成功不能代替通知中心留存验证。
 
-三个功能页共用 `ui/pages/feature.py` 的展示布局及整数校验，业务实现仍独立。
+四个功能页共用 `ui/pages/feature.py` 的展示布局。商店、企鹅和卡厄思校验整数上限。铁匠之路页面展示 12 级解锁提示，启动时显式传入功能名，持续运行至手动或异常停止。
 商店页通过ui/preferences.py的ContinuousRefreshPreferences将“连续刷新”原子保存至
 state/ui_preferences.json的shop_continuous_refresh，并保留其他偏好键；缺失、损坏或
 非布尔值默认关闭。创建页面时先恢复开关再连接切换信号，不因启动读取而重写文件。
@@ -231,7 +232,7 @@ WGC运行期正常取帧期限由 `config/internal.yaml` 的 `timing.capture_fra
 
 `capture_rebuild_cooldown_ms` 默认60000、`capture_rebuild_window_ms` 默认600000、`capture_rebuild_max_attempts` 默认3。使用单调时钟统计重建开始时间，达到60秒可以再次重建，达到10分钟的旧记录移除；失败尝试计次，成功取帧不清零，每次运行独立。受限时原会话额外等待一次3秒，不重建；仍超时或重建失败则停止。这四个新增字段与原取帧期限一样，缺失时使用默认值，显式值必须为正整数。
 
-会话重建仅重新创建目标、帧池、会话和回调，复用原工作线程、COM与D3D设备；旧回调绑定旧会话事件，不会唤醒新会话。清理失败时尝试其余清理并拒绝重建。保留输入时间边界、最后已接受帧时间及100毫秒帧龄限制，各阶段拒绝不合格帧不会延长期限。商店、企鹅、卡厄思及两种尺寸共用恢复策略，但识别算法和坐标不变。采集恢复不重发业务输入、不暂停或重置页面和战斗计时，不返回缓存图。窗口/停止守卫覆盖队列读取、短等待、原生初始化后及复制后检查。原生调用不能强制取消，返回后仍须复核期限和帧龄。
+会话重建仅重新创建目标、帧池、会话和回调，复用原工作线程、COM与D3D设备；旧回调绑定旧会话事件，不会唤醒新会话。清理失败时尝试其余清理并拒绝重建。保留输入时间边界、最后已接受帧时间及100毫秒帧龄限制，各阶段拒绝不合格帧不会延长期限。四项功能在两种尺寸下共用恢复策略，但识别算法和坐标不变。采集恢复不重发业务输入、不暂停或重置页面和战斗计时，不返回缓存图。窗口/停止守卫覆盖队列读取、短等待、原生初始化后及复制后检查。原生调用不能强制取消，返回后仍须复核期限和帧龄。
 
 失败诊断的 `capture_elapsed_ms` 是本次调用总耗时，`capture_wait_ms` 是等帧/时钟追赶耗时，`capture_copy_ms` 是原生位图复制和像素读取耗时；`expired_before_copy`、`expired_after_copy` 区分本次丢帧阶段。复制后的裁剪及检查计入总耗时，不计入位图复制耗时。计数每次采集清零，不增加逐帧日志。
 

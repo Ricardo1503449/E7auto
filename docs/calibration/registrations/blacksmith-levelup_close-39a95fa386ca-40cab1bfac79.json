@@ -1,0 +1,52 @@
+{
+  "feature": "blacksmith",
+  "key": "levelup_close",
+  "name": "轻触后关闭",
+  "reference": {
+    "path": "C:\\Users\\lxy\\Pictures\\Screenshots\\屏幕截图 2026-12-10 180950.png",
+    "sha256": "647eaa680fb0c33970c64df6b0f6c51f0cdcb62f9e024837cc88717ebba3e8dc",
+    "client": [
+      37,
+      99,
+      2322,
+      1307
+    ]
+  },
+  "project_baseline": [
+    2322,
+    1306
+  ],
+  "source_crop": [
+    1105,
+    1344,
+    182,
+    29
+  ],
+  "client_crop": [
+    1068,
+    1245,
+    182,
+    29
+  ],
+  "mask": "gray_text",
+  "visual_basis": "Unscaled game pixels with a binary alpha selection and the original edge pixels.",
+  "match_roi": [
+    1035,
+    1227,
+    252,
+    69
+  ],
+  "candidate_sha256": "39a95fa386ca11a64bfb44384e5255119fdef119c0f47d4b4340a9ab79872e84",
+  "validation": {
+    "record": "artifacts\\tasks\\blacksmith\\20261210-204430-harvest-7110aca5\\results\\candidate-replay.json",
+    "record_sha256": "202846f4f6b9dd62a182f1f9d2f6a9c2229b34eaf21a765cd228085fa402cae8",
+    "replayed_frames": 19,
+    "threshold": 0.88,
+    "structure_threshold": 0.81
+  },
+  "user_review": {
+    "result": "approved",
+    "date": "2026-12-10",
+    "png_sha256": "39a95fa386ca11a64bfb44384e5255119fdef119c0f47d4b4340a9ab79872e84"
+  }
+}

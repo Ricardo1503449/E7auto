@@ -1,0 +1,85 @@
+{
+  "key": "blacksmith:challenge_retry",
+  "source": {
+    "path": "C:\\Users\\lxy\\Pictures\\Screenshots\\屏幕截图 2026-12-11 174016.png",
+    "sha256": "b0918696169cabe47d18c218acca3a8b8cfcc0a78831ce4830b5028faa694f46",
+    "client_in_source_xywh": [
+      64,
+      108,
+      2322,
+      1306
+    ]
+  },
+  "reference_client": [
+    2322,
+    1306
+  ],
+  "crop_client_xywh": [
+    1203,
+    971,
+    143,
+    37
+  ],
+  "crop_screen_xywh": [
+    1267,
+    1079,
+    143,
+    37
+  ],
+  "retained_pixels": 4078,
+  "edit": "User requested one extra native edge pixel. Repeat original seed on 174016 client [1190,970,174,44]: G>=155, R-B<60, components >=4 pixels. Original one 3x3 rectangular dilation exactly reproduced the registered image including alpha. Use two iterations from that seed. Read all retained RGB from the original screenshot. Trim unused margins. No resampling or repainting.",
+  "previous_png_sha256": "d4b1725240e7a32784d464e941946265271cc097a948c7dc4d4893b8b1116043",
+  "previous_retained_pixels": 2950,
+  "review": {
+    "result": "approved",
+    "date": "2026-12-12",
+    "png_sha256": "463fc5df6c0cc40464adda9cb17ff22ad0d40b0c358d17c76a571bc218d242da"
+  },
+  "candidate_sha256": "463fc5df6c0cc40464adda9cb17ff22ad0d40b0c358d17c76a571bc218d242da",
+  "validation": {
+    "record": "D:\\E7auto\\artifacts\\tasks\\blacksmith\\20261212-162223-challenge-button-edge-1034dff9\\results\\button-edge-comparison.json",
+    "sha256": "c27653712e1a2b453a570d0a120b48cde8cc031962dcaedef54c9131bb680192",
+    "frames": 46,
+    "issues": [],
+    "scenes": {
+      "running": {
+        "roi": [
+          125,
+          1208,
+          190,
+          67
+        ],
+        "threshold": 0.85,
+        "structure_threshold": 0.8
+      },
+      "retry": {
+        "roi": [
+          1178,
+          958,
+          192,
+          62
+        ],
+        "threshold": 0.85,
+        "structure_threshold": 0.7
+      }
+    }
+  },
+  "approved_threshold_validation": {
+    "record": "D:\\E7auto\\artifacts\\tasks\\blacksmith\\20261212-162223-challenge-button-edge-1034dff9\\results\\button-edge-approved-gates.json",
+    "sha256": "4edcab0918c08a0de0e7cf269ad45c0d48bc05f96e71f05f3d6721fd9d5fe298",
+    "scenes": {
+      "retry": {
+        "roi": [
+          1178,
+          958,
+          192,
+          62
+        ],
+        "threshold": 0.85,
+        "structure_threshold": 0.8
+      }
+    },
+    "frames": 46,
+    "issues": []
+  }
+}

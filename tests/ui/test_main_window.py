@@ -224,7 +224,7 @@ def test_main_window_switches_between_module_and_shop_pages(tmp_path: Path) -> N
         application.processEvents()
 
 
-def test_function_center_reflows_and_future_cards_are_deliberate_placeholders(
+def test_function_center_reflows_with_four_available_cards(
     tmp_path: Path,
 ) -> None:
     application = QApplication.instance() or QApplication([])
@@ -242,23 +242,15 @@ def test_function_center_reflows_and_future_cards_are_deliberate_placeholders(
         application.processEvents()
         assert window._function_center_page._column_count == 1
 
-        future_cards = [
-            window.findChild(QAbstractButton, f"futureModuleCard{index}")
-            for index in range(3, 4)
-        ]
-        assert all(card is not None for card in future_cards)
-        assert window._function_center_page.chaos_card.isEnabled()
-        assert all(not card.isEnabled() for card in future_cards if card is not None)
-        assert all(
-            card.accessibleName() == "开发中"
-            for card in future_cards
-            if card is not None
-        )
+        cards = window._function_center_page.cards
+        assert all(card.isEnabled() for card in cards)
+        assert cards[3].objectName() == "blacksmithModuleCard"
+        assert cards[3].accessibleName() == "铁匠之路"
         assert set(window._function_center_page._cards_by_id) == {
             "shop_refresh",
             "penguin_exchange",
             "chaos",
-            "future_3",
+            "blacksmith",
         }
         assert all(
             card.graphicsEffect() is None

@@ -19,15 +19,16 @@ from tests.helpers.paths import ROOT
 import e7auto.ui.overlay as overlay_module
 
 
-@pytest.mark.parametrize("feature", ["shop", "penguin", "chaos"])
+@pytest.mark.parametrize("feature", ["shop", "penguin", "chaos", "blacksmith"])
 def test_stop_button_requires_expanded_panel_and_resets_each_run(feature):
     application = QApplication.instance() or QApplication([])
     overlay = StatsOverlay()
     configure = {"shop": overlay.configure, "penguin": overlay.configure_penguins,
-                 "chaos": overlay.configure_chaos}[feature]
+                 "chaos": overlay.configure_chaos, "blacksmith": overlay.configure_blacksmith}[feature]
     initial = {"shop": RuntimeSnapshot.initial("stop", (), 3),
                "penguin": RuntimeSnapshot.penguins("stop", 2),
-               "chaos": RuntimeSnapshot.chaos_run("stop", 2)}[feature]
+               "chaos": RuntimeSnapshot.chaos_run("stop", 2),
+               "blacksmith": RuntimeSnapshot.blacksmith_run("stop")}[feature]
     requests = []
     overlay.stop_requested.connect(lambda: requests.append(True))
     try:
@@ -71,6 +72,46 @@ def test_stop_button_requires_expanded_panel_and_resets_each_run(feature):
     finally:
         overlay.close()
         application.processEvents()
+
+
+def test_blacksmith_overlay_shows_only_elapsed_and_status_across_runs(qt_application):
+    overlay = StatsOverlay()
+    config = make_config()
+    overlay.configure(config)
+    overlay.show()
+    overlay.configure_blacksmith(config)
+    overlay.start_elapsed_timer()
+    initial = RuntimeSnapshot.blacksmith_run("forge")
+    overlay.update_snapshot(initial)
+    qt_application.processEvents()
+
+    def visible_labels():
+        return [label for label in overlay.findChildren(QLabel) if label.isVisible()]
+
+    assert visible_labels() == [overlay._elapsed, overlay._status]
+    assert overlay._stop_button.geometry().bottom() < overlay._panel.height()
+    expanded = overlay.size()
+    for status in (OverlayActivityStatus.BLACKSMITH_CLOSING_UPGRADE, OverlayActivityStatus.BLACKSMITH_UPGRADING_SKILLS,
+                   OverlayActivityStatus.BLACKSMITH_CLAIMING_REWARDS, OverlayActivityStatus.BLACKSMITH_FEVER_RETRY,
+                   OverlayActivityStatus.BLACKSMITH_CHALLENGE_STARTING, OverlayActivityStatus.BLACKSMITH_CHALLENGING,
+                   OverlayActivityStatus.BLACKSMITH_CHALLENGE_RETRY,
+                   OverlayActivityStatus.RECONNECTING):
+        overlay.update_snapshot(initial.with_overlay_status(status))
+        qt_application.processEvents()
+        assert overlay._status.text() == f"当前状态：{status.value}"
+        assert overlay._status.sizeHint().width() <= overlay._status.width()
+        assert overlay.size() == expanded
+    assert overlay._elapsed_timer.isActive()
+
+    overlay.update_snapshot(initial.finalized(StopReason.MANUAL_STOP))
+    overlay.stop_elapsed_timer()
+    assert overlay._status.text() == "当前状态：已停止"
+    assert not overlay._elapsed_timer.isActive()
+    assert overlay._close_button.isVisible()
+
+    overlay.configure(config)
+    assert overlay._currency.isVisible()
+    assert overlay._no_target.isVisible()
 
 
 @pytest.mark.parametrize("miss_count", [50, 100, 9_999_999, 2_147_483_647 // 3])

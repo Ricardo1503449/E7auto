@@ -135,6 +135,7 @@ class StatsOverlay(QWidget):
         self._target_labels: dict[str, QLabel] = {}
         self._penguins = False
         self._chaos = False
+        self._blacksmith = False
         self._target_layout = QVBoxLayout()
         self._target_layout.setContentsMargins(0, 0, 0, 0)
         self._elapsed = QLabel("已耗时：0时0分0秒")
@@ -240,6 +241,7 @@ class StatsOverlay(QWidget):
     def configure(self, config: AppConfig) -> None:
         self._penguins = False
         self._chaos = False
+        self._blacksmith = False
         self._configure_display(
             config.targets,
             QPoint(config.overlay_offset.x, config.overlay_offset.y),
@@ -248,11 +250,19 @@ class StatsOverlay(QWidget):
     def configure_penguins(self, config: AppConfig) -> None:
         self._penguins = True
         self._chaos = False
+        self._blacksmith = False
         self._configure_display((), QPoint(config.overlay_offset.x, config.overlay_offset.y))
 
     def configure_chaos(self, config: AppConfig) -> None:
         self._penguins = False
         self._chaos = True
+        self._blacksmith = False
+        self._configure_display((), QPoint(config.overlay_offset.x, config.overlay_offset.y))
+
+    def configure_blacksmith(self, config: AppConfig) -> None:
+        self._penguins = False
+        self._chaos = False
+        self._blacksmith = True
         self._configure_display((), QPoint(config.overlay_offset.x, config.overlay_offset.y))
 
     def _configure_display(
@@ -264,10 +274,12 @@ class StatsOverlay(QWidget):
         self._set_dismissible(False)
         self._set_collapsed(False)
         self._offset = offset
-        self._no_target.setVisible(not (self._penguins or self._chaos))
+        show_shop_stats = not (self._penguins or self._chaos or self._blacksmith)
+        self._currency.setVisible(not self._blacksmith)
+        self._no_target.setVisible(show_shop_stats)
         self._defeats.setVisible(self._chaos)
         self._elapsed_gap.changeSize(0, self._SECTION_GAP_PX)
-        self._streak_gap.changeSize(0, 0 if self._penguins or self._chaos else self._SECTION_GAP_PX)
+        self._streak_gap.changeSize(0, self._SECTION_GAP_PX if show_shop_stats else 0)
         self._configure_target_labels(targets)
         self._lock_production_size(targets)
 
@@ -336,6 +348,21 @@ class StatsOverlay(QWidget):
                             OverlayActivityStatus.RETURNING,
                         )) if self._penguins else ()
                     ),
+                    *(
+                        (f"当前状态：{status.value}" for status in (
+                            OverlayActivityStatus.BLACKSMITH_ENTERING,
+                            OverlayActivityStatus.BLACKSMITH_WAITING,
+                            OverlayActivityStatus.BLACKSMITH_SELLING,
+                            OverlayActivityStatus.BLACKSMITH_CLAIMING_REWARDS,
+                            OverlayActivityStatus.BLACKSMITH_FEVER_STARTING,
+                            OverlayActivityStatus.BLACKSMITH_FEVER_RETRY,
+                            OverlayActivityStatus.BLACKSMITH_CLOSING_UPGRADE,
+                            OverlayActivityStatus.BLACKSMITH_UPGRADING_SKILLS,
+                            OverlayActivityStatus.BLACKSMITH_CHALLENGE_STARTING,
+                            OverlayActivityStatus.BLACKSMITH_CHALLENGING,
+                            OverlayActivityStatus.BLACKSMITH_CHALLENGE_RETRY,
+                        )) if self._blacksmith else ()
+                    ),
                 ),
                 key=self._status.fontMetrics().horizontalAdvance,
             )
@@ -394,6 +421,10 @@ class StatsOverlay(QWidget):
         return f"已耗时：{hours}时{minutes}分{seconds}秒"
 
     def update_snapshot(self, snapshot: RuntimeSnapshot) -> None:
+        if snapshot.feature_id == "blacksmith":
+            self._status.setText(f"当前状态：{snapshot.overlay_status.value}")
+            self._set_dismissible(snapshot.is_final)
+            return
         if snapshot.feature_id == "chaos":
             self._currency.setText(f"已完成轮数：{snapshot.rounds_completed} / {snapshot.round_limit}")
             self._defeats.setText(f"战败次数：{snapshot.defeats}")
@@ -509,6 +540,7 @@ class StatsOverlay(QWidget):
 
         self._penguins = False
         self._chaos = False
+        self._blacksmith = False
         self._configure_display(targets, QPoint(0, 0))
         self._position_calibration_origin = QPoint(client_bounds.x, client_bounds.y)
         self._position_calibration_drag_delta = None

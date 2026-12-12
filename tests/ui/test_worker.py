@@ -3,13 +3,13 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel
 import pytest
 
+from e7auto.core.domain import RunState, RuntimeSnapshot, StopReason
 from e7auto.ui import MainWindow, StatsOverlay
 from tests.helpers import FakeLogger, make_config
 import e7auto.ui.worker as worker_module
-from e7auto.core.domain import RuntimeSnapshot, StopReason
 
 
 @pytest.mark.parametrize("feature", ["shop", "penguin", "chaos"])
@@ -143,6 +143,48 @@ def test_selected_limit_is_handed_to_worker_as_an_integer(
     finally:
         release.set()
         wait_for(lambda: not window._is_busy())
+        window.close()
+
+
+def test_blacksmith_card_prepares_and_starts_its_worker_without_a_limit(tmp_path, monkeypatch, capsys):
+    from tests.helpers.qt import wait_for
+
+    captured = {}
+    config = make_config()
+
+    def load(_path, *, template_profile):
+        captured["profile"] = template_profile
+        return config
+
+    def factory(_config, feature, _overlay, _logger, callback, _control):
+        captured["feature"] = feature
+
+        def run_blacksmith(run_id):
+            captured["run_id"] = run_id
+            initial = RuntimeSnapshot.blacksmith_run(run_id).transitioned(RunState.BLACKSMITHING)
+            callback(initial)
+            return initial.finalized(StopReason.MANUAL_STOP)
+
+        return SimpleNamespace(run_blacksmith=run_blacksmith)
+
+    monkeypatch.setattr("e7auto.ui.preparation.load_config", load)
+    monkeypatch.setattr("e7auto.ui.preparation.with_blacksmith_config", lambda value: value)
+    monkeypatch.setattr(worker_module, "RunLogManager", lambda *_: SimpleNamespace(start=lambda _: FakeLogger()))
+    monkeypatch.setattr(worker_module, "create_production_session", factory)
+    window = MainWindow(tmp_path)
+    try:
+        card = window._function_center_page.cards[3]
+        assert card.accessibleName() == "铁匠之路"
+        card.click()
+        assert "Traceback (most recent call last)" not in capsys.readouterr().err
+        page = window._blacksmith_feature_page
+        assert window._pages.currentWidget() is page
+        assert window.focusWidget() is page.start_button
+        assert "请从游戏主界面启动。" not in [label.text() for label in page.findChildren(QLabel)]
+        page.start_button.click()
+        wait_for(lambda: "run_id" in captured and not window._is_busy())
+        assert captured["profile"] == captured["feature"] == "blacksmith"
+    finally:
         window.close()
 
 

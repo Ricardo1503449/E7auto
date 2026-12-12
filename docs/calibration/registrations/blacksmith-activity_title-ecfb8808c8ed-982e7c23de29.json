@@ -1,0 +1,53 @@
+{
+  "feature": "blacksmith",
+  "key": "activity_title",
+  "name": "返回箭头与活动标题",
+  "reference": {
+    "path": "C:\\Users\\lxy\\Pictures\\Screenshots\\屏幕截图 2026-12-10 180957.png",
+    "sha256": "d3f92b8b030952e9b4dac9cb0de4738768e2e16a6700800453eb21de6192e7e1",
+    "client": [
+      37,
+      108,
+      2323,
+      1307
+    ]
+  },
+  "project_baseline": [
+    2322,
+    1306
+  ],
+  "source_crop": [
+    77,
+    134,
+    446,
+    67
+  ],
+  "client_crop": [
+    40,
+    26,
+    446,
+    67
+  ],
+  "mask": "white_text",
+  "visual_basis": "Unscaled game pixels with a binary alpha selection and the original edge pixels.",
+  "match_roi": [
+    30,
+    16,
+    488,
+    85
+  ],
+  "mask_constraints": "Keep two native edge pixels around the arrow and one around the title.",
+  "candidate_sha256": "ecfb8808c8ed4d1b871953b0d0c92d4bd0f1219a63cefaa949a20d9a7e85bf18",
+  "validation": {
+    "record": "artifacts\\tasks\\blacksmith\\20261210-204430-harvest-7110aca5\\results\\activity-title-arrow-2px-replay.json",
+    "record_sha256": "54735b2b6bdcada7c21c88ce62df87386143601a92a1fe4acf4bc8675da5993b",
+    "replayed_frames": 19,
+    "threshold": 0.92,
+    "structure_threshold": 0.85
+  },
+  "user_review": {
+    "result": "approved",
+    "date": "2026-12-10",
+    "png_sha256": "ecfb8808c8ed4d1b871953b0d0c92d4bd0f1219a63cefaa949a20d9a7e85bf18"
+  }
+}

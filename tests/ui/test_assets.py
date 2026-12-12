@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication, QLabel
 import pytest
 
 from e7auto.ui import MainWindow
+from e7auto.ui.pages.function_center import _FunctionCenterPage
 from scripts.release.verify_release import (
     verify_forbidden_release_files,
     verify_required_release_files,
@@ -54,6 +56,22 @@ def test_ui_assets_and_standalone_build_are_wired() -> None:
         "Move-Item -LiteralPath $temporaryInstaller"
     )
 
+
+
+def test_blacksmith_card_uses_the_packaged_background(qt_application) -> None:
+    images = ROOT / "assets" / "ui"
+    assert verify_ui_assets(images) == []
+    page = _FunctionCenterPage(ROOT)
+    expected = QPixmap(str(images / "blacksmith-card-background.png"))
+    assert not expected.isNull()
+    page.resize(1180, 760)
+    page.show()
+    qt_application.processEvents()
+
+    card = page.cards[3]
+    assert card.objectName() == "blacksmithModuleCard"
+    assert card._pixmap.toImage() == expected.toImage()
+    assert not card._scaled_pixmap.isNull()
 
 
 def test_release_verifier_rejects_approved_forbidden_files(tmp_path: Path) -> None:

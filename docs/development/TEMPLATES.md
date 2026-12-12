@@ -1,6 +1,6 @@
 # 模板资源组织与新增功能约定
 
-本约定适用于秘密商店、企鹅兑换及后续所有新增功能。新增或迁移识别模板时必须同时维护目录、加载范围、校准记录和相关测试。
+本约定适用于所有功能。新增或迁移识别模板时必须同时维护目录、加载范围、校准记录和相关测试。
 
 ## 目录与归属
 
@@ -9,9 +9,12 @@ assets/templates/
 ├── common/
 │   ├── digits/       # 原生字体生成的共用0～9字形
 │   ├── network/      # 共用旋转水晶、网络异常和重试文字
-│   └── navigation/   # 三种功能共用的启动返回菜单及酒馆
+│   ├── daily_reset/  # 日期变更与签到等弹窗
+│   └── navigation/   # 功能共用的启动返回菜单及酒馆
 ├── shop/             # 商店专用商品、按钮、天空石图标
 ├── penguin/          # 企鹅专用控件及运行必需的manifest.json
+├── chaos/            # 卡厄思场景和运行清单
+├── blacksmith/       # 铁匠之路专用控件及运行清单
 └── README.md
 
 docs/calibration/     # 原始素材来源、裁剪参数、历史校准及验证记录
@@ -20,17 +23,21 @@ tests/fixtures/       # 可移植的离线回归样本
 ```
 
 - 新功能必须建立 `assets/templates/<feature>/`，使用稳定、表意的小写英文目录名。不得把新功能图片直接放在模板根目录或已有功能目录里。
+- 铁匠之路按所需键从 `blacksmith` 功能清单加载模板，并为每处识别配置独立的 ROI、颜色及结构门槛。共享依赖包括启动导航、网络恢复和 `common/digits` 的十个数字字形。保管箱件数直接从 `blacksmith.storage_count` 配置的 ROI 读取，支持深色和橙红色数字，斜杠按几何形状分割。保管箱和升级画面都有「轻触后关闭」，只有同帧命中升级标题和关闭提示才识别为可关闭的升级弹窗。「升级」面板标题优先于仍可见的活动标题。打开技能面板的补点依据是连续三帧正常活动页。
+- 活动入口和技能卡共用 `skill_upgrade_arrow`。面板以 `card_arrow.roi` 和 `submit_click` 为第一张卡的识别范围和点击点，按 `card_spacing_px` 向右平移，同帧从左到右查找 `cards_per_view` 张卡。命中后保留箭头的匹配框，点击锚点取该卡的升级按钮中心。每次进入面板最多从 `drag_start` 左滑一次，基准距离为 5 × 408 = 2040 像素。
 - 只有实际被两个及以上功能复用的模板才放入 `common/<用途>/`。单功能资源保留在该功能目录，确认发生复用后再提取；不要复制相同共享图片到多个目录。
 - 2026-09-27用户明确要求日期变更整套资源提前共享：五张已审核模板直接登记到`common/daily_reset/`，不在chaos保存正式副本。其他资源继续遵循上一条；该例外不代表所有共享目录资源都应由所有功能加载。
 - 2026-09-28日期变更增加`common/daily_reset/buff_effect_title.png`，只保留弹窗内“增益效果”大标题，ROI为`[280,170,450,170]`，颜色/结构门槛0.96/0.8。`buff_effect_close`通过共享配置显式复用`login_reward_close`的PNG、ROI及0.93/0.8门槛，不创建副本；两种弹窗靠标题区分，关闭计数独立。当前日期变更共有6份PNG、7个识别场景。
 - 同名“确认”“返回”等控件不代表可以共用。只有图片、遮罩、基准尺寸及识别语义适用于多个功能时才共享。
 - `sky_stone_digit_*` 虽沿用历史文件名，实际归属为共享数字；`sky_stone_icon.png` 仍为商店专用。现有文件名和逻辑键保留，避免目录迁移改变识别行为。
 
+- 铁匠之路的 `quest_reward_ready` 使用外缘内收 4 像素的完整任务亮框。活动页搜索范围为 `[1759, 105, 533, 243]`，颜色门槛为 0.985，结构门槛为 0.80。卡片内部透明，点击点取当帧匹配框的中心。
+- 铁匠之路的升级挑战使用 `blacksmith.challenge` 下的五处识别范围和四个基准点击点。`challenge_ready` 在活动页顶部和确认界面底部分别识别整排四个绿点。`challenge_retry` 在左下角仅表示挑战进行中，在失败弹窗右侧才允许点击重新挑战。`challenge_confirm` 识别成功弹窗底部的确认按钮。挑战状态优先于活动标题，等待结果期间只检测两个结算按钮。
 - UI展示图放在 `assets/ui/`，测试图片放在 `tests/fixtures/`；候选图片和临时预览不进入正式模板目录。
 
 2026-11-09按用户要求，十个共享数字统一替换为客户端`font/daum.ttf`（EpicSeven Regular）离线绘制的字形，并通过登记工具退役旧截图宽0`sky_stone_digit_0_wide`。十个数字使用同一生成规则；当前正式字形绘制参数为42像素、FreeType普通字形标志0x8004、覆盖率224，裁去无效边缘后保留两像素透明边距。这些是离线参考字形的生成参数，不代表已测得游戏最终字号或完全复现GPU输出。
 
-商店与企鹅、基准与非基准客户区始终共用同一套0～9的32×48归一化字形，保留原有笔画变体；不按客户区尺寸切换模板、重绘参考字形或选择专属候选池。2026-11-09经用户批准，数字评分正式采用平滑字形相关性：完整黑白字形画布经高斯平滑、去均值及单位长度归一化后，批量比较九个平移与十个类别；每类取最好变体，原类别分差门槛继续生效。`vision.digit_smoothing_sigma`为归一化画布像素单位，当前统一为2.0，配置要求有限数值且位于(0,4]。只缓存本仓库不可变模板的特征；临时外部候选不污染缓存，不保存截图或查询字形。预期宽度及分割几何仍沿用既有适配。
+商店、企鹅和铁匠之路在基准与非基准客户区共用同一套0～9的32×48归一化字形，保留原有笔画变体；不按客户区尺寸切换模板、重绘参考字形或选择专属候选池。2026-11-09经用户批准，数字评分正式采用平滑字形相关性：完整黑白字形画布经高斯平滑、去均值及单位长度归一化后，批量比较九个平移与十个类别；每类取最好变体，原类别分差门槛继续生效。`vision.digit_smoothing_sigma`为归一化画布像素单位，当前统一为2.0，配置要求有限数值且位于(0,4]。只缓存本仓库不可变模板的特征；临时外部候选不污染缓存，不保存截图或查询字形。预期宽度及分割几何仍沿用既有适配。
 
 运行只依赖登记PNG与清单，不新增字体渲染库或游戏进程依赖。旧截图来源和校准记录作为历史证据保留，旧截图导出工具不代表当前数字来源；宽0专用导出入口已退役。模板来源及登记事务见[统一替换验证](../validation/shop/SHOP_RECOGNITION_VALIDATION.md#2026-11-09-原生数字统一替换已登记)，算法接入与实际/复用验证见[当前数字验证记录](../validation/shop/SHOP_RECOGNITION_VALIDATION.md)。
 
@@ -94,18 +101,18 @@ tests/fixtures/       # 可移植的离线回归样本
 - 卡厄思阵容资源按 `COMMON_SCENES ∪ lineup.scenes ∪ 当前目标大厅阶段场景` 计算；每队在 `lineups.py` 显式声明专用场景，不能根据途中招募策略推断另一队资源。已知场景集合由公共场景、所有已登记阵容场景及五种大厅阶段绑定组成，未知键仍拒绝。大厅只读取当前目标的数字模板，其余大厅数字缺失或损坏不影响该目标启动；阶段列表01—05及其高亮/确认资源仍按原规则加载。`recruitment_policy` 单独控制途中招募和换人，配置仅接受对应阵容声明的策略；资源保留、缺失或加载与否不能代替策略授权。
 
 - 每个功能启动时只检查、加载它的专用模板和明确依赖的共享模板。另一功能的图片缺失或损坏不得导致本功能无法启动。
-- 当前 `load_config(..., template_profile="shop")` 加载41张商店及共享模板；`template_profile="penguin"` 先加载23张共享模板，再由 `features/penguin/configuration.py` 中的 `with_penguin_config` 校验并加入13张企鹅模板。
+- 当前 `load_config(..., template_profile="shop")` 加载41张商店及共享模板；`template_profile="penguin"` 先加载23张共享模板，再由 `features/penguin/configuration.py` 中的 `with_penguin_config` 校验并加入13张企鹅模板。铁匠之路同样先加载 23 张共享模板，再加载 12 张专用模板，共 35 张。
 - 配置结构仍共用 `config/internal.yaml`，企鹅仍校验共用配置结构；上述隔离针对图片依赖，不表示各功能配置已经完全拆分。
 - 新功能必须增加对应加载分支及明确的依赖集合，不得通过加载所有模板再忽略多余模板实现。同步功能启动入口和资源校验；未知功能标识应报错。
-- `config/internal.yaml` 的 `template_manifests` 只登记common/shop/penguin清单路径。三个清单使用相同格式，文件名、来源与SHA-256仅在清单登记；两个功能共用 `resources/manifest.py` 加载和完整性校验。来源信息仅供追溯，不读取来源文件。
-- 界面搜索矩形及需要校准的动态区域参数均在YAML维护；两个入口都读取 `rois.left_icon_column`，其他企鹅控件各自读取 `rois.penguin_<控件名>`。清单中的 `source.crop` 不参与运行范围计算，不再自动外扩24像素。
+- `config/internal.yaml` 的 `template_manifests` 登记 common、shop、penguin、chaos 和 blacksmith 五个清单的路径。各功能按需调用 `resources/manifest.py` 校验内容和摘要。运行时无需访问原始截图。
+- 界面搜索矩形及需要校准的动态区域参数均在YAML维护；商店和企鹅入口读取 `rois.left_icon_column`，铁匠之路入口读取 `blacksmith.scenes.home_entry.roi`，其他企鹅控件各自读取 `rois.penguin_<控件名>`。清单中的 `source.crop` 不参与运行范围计算，不再自动外扩24像素。
 - 动态区域保留代码计算：`vision.purchased_button_padding` 是已购买按钮围绕当前行购买位置的单侧留边（x水平、y垂直）；`vision.penguin_price_rect` 是购买按钮左上角以内的金额相对矩形，同时用于遮罩排除和金额读取。单个数字分割边界属于识别结果，不配置为固定屏幕坐标。
 - 入口颜色和结构门槛分别读取 `vision.entry_thresholds.shop/penguin`；其他企鹅控件、金额数字门槛也读取配置。允许各功能使用不同的已验证值，PNG不因配置迁移而改变。
 - 已购按钮和购买确认按钮的颜色门槛分别由`vision.purchased_button_confidence`、`vision.confirm_button_confidence`单独配置，旧配置省略时各自沿用`anchor_confidence`。企鹅非入口控件可在`vision.penguin_control_thresholds`按`penguin_<清单键>`覆盖颜色门槛，其余沿用`penguin_control_confidence`；排除金额的弹窗定位单独读取`penguin_purchase_body_confidence`，省略时沿用`penguin_control_confidence`。入口、数字、未知键及已移除的完整5100独立检测键不能放入覆盖表，数值须为`(0,1]`。结构门槛仍由`template_structure_thresholds`独立控制。原5100 PNG与清单保持，仅在内存排除金额后供主体定位；不重新裁图或登记。
 
 ## 清单与来源记录
 
-- 运行时必需的清单与该功能的模板同目录存放，并随程序打包，包括 `common/manifest.json`、`shop/manifest.json`、`penguin/manifest.json`。
+- 运行时必需的清单与该功能的模板同目录存放，并随程序打包，包括 `common/manifest.json`、`shop/manifest.json`、`penguin/manifest.json`、`chaos/manifest.json` 和 `blacksmith/manifest.json`。
 - 纯来源、裁剪、历史校准和验证记录放在 `docs/calibration/`，不作为程序启动依赖，也不随模板目录打包。
 - 当前历史清单中的 `output_path` 统一相对于 `assets/templates/`；企鹅运行清单中的 `file` 相对于 `assets/templates/penguin/`。原始来源路径仅供追溯，不视为可移植默认输入。
 - 维护来源图片、基准尺寸、裁剪区域和遮罩依据。目录整理不得重新编码PNG或修改像素；企鹅等带完整性校验的模板更新须同步已审核的摘要。

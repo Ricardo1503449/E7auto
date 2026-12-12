@@ -1,0 +1,53 @@
+{
+  "key": "blacksmith:quest_reward_ready",
+  "source": {
+    "path": "C:\\Users\\lxy\\Pictures\\Screenshots\\屏幕截图 2026-12-11 180149.png",
+    "sha256": "319ae90cd22f0d6d7d877bf4bf3d2c74f9155aedbf548c94faa570e1e9f06f1f",
+    "client_in_source_xywh": [
+      47,
+      87,
+      2322,
+      1306
+    ]
+  },
+  "reference_client": [
+    2322,
+    1306
+  ],
+  "crop_client_xywh": [
+    1773,
+    118,
+    505,
+    217
+  ],
+  "crop_screen_xywh": [
+    1820,
+    205,
+    505,
+    217
+  ],
+  "edit": "Inset only the outer perimeter of the full frame by four native pixels, preserving the original inner contour and source RGB at every retained position.",
+  "mask_recipe": {
+    "prior_alpha_sha256": "18a701fa7ce18f873f7e437d2adf18bbc09872ebb941616d196fcf989de9de01",
+    "prior_crop_client_xywh": [
+      1769,
+      114,
+      513,
+      225
+    ],
+    "method": "Fill RETR_EXTERNAL, erode with OpenCV 9x9 ellipse and zero border, intersect with previous alpha and trim transparent margins.",
+    "inner_contour_exactly_preserved": true,
+    "retained_pixels": 9748
+  },
+  "candidate_sha256": "7f015bd239906b0ff5cfcce53dc640ab8a6c8316eb513fda061862d01c0989ed",
+  "validation": {
+    "record": "D:\\E7auto\\artifacts\\tasks\\blacksmith\\20261212-015345-task-reward-border-e2eb0a75\\results\\quest-reward-inset4-validation.json",
+    "sha256": "73b1bdb587b3660fe6fa07a1600bd8bfc6d45a2c88ab9a991629d76a163f5743",
+    "checks": 8
+  },
+  "review": {
+    "result": "approved",
+    "date": "2026-12-12",
+    "png_sha256": "7f015bd239906b0ff5cfcce53dc640ab8a6c8316eb513fda061862d01c0989ed"
+  }
+}

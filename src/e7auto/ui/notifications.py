@@ -10,7 +10,10 @@ from PySide6.QtWidgets import QApplication
 from e7auto.core.domain import RuntimeSnapshot, StopReason
 
 
-_FEATURE_NAMES = {"shop_refresh": "刷新秘密商店", "penguin_exchange": "红叶换企鹅", "chaos": "自动卡厄思"}
+_FEATURE_NAMES = {
+    "shop_refresh": "刷新秘密商店", "penguin_exchange": "红叶换企鹅", "chaos": "自动卡厄思",
+    "blacksmith": "铁匠之路",
+}
 _COMPLETED = {StopReason.BUDGET_COMPLETE, StopReason.PENGUIN_LIMIT_COMPLETE, StopReason.CHAOS_COMPLETE}
 _EXPECTED = {StopReason.REFRESH_STRATEGY_EXHAUSTED, StopReason.PURCHASE_FUNDS_INSUFFICIENT,
              StopReason.PENGUIN_FUNDS_COMPLETE}
@@ -54,14 +57,16 @@ def completion_message(snapshot: RuntimeSnapshot) -> tuple[str, str] | None:
         return "E7auto · 启动失败", _REASONS[reason]
     outcome = "已完成" if reason in _COMPLETED else "已停止" if reason in _EXPECTED else "异常停止"
     name = _FEATURE_NAMES.get(snapshot.feature_id, "脚本")
+    detail = _REASONS.get(reason, "运行异常，请查看日志")
+    if snapshot.feature_id == "blacksmith":
+        return f"E7auto · {name}{outcome}", detail
     if snapshot.feature_id == "chaos":
         progress = f"已完成 {snapshot.rounds_completed}/{snapshot.round_limit} 轮"
     elif snapshot.feature_id == "penguin_exchange":
         progress = f"已购买 {snapshot.purchases_completed}/{snapshot.purchase_limit} 次"
     else:
         progress = f"已消耗天空石：{snapshot.refresh_spent}"
-    return (f"E7auto · {name}{outcome}",
-            f"{_REASONS.get(reason, '运行异常，请查看日志')}\n{progress}")
+    return f"E7auto · {name}{outcome}", f"{detail}\n{progress}"
 
 
 class RunEndNotifier(QObject):

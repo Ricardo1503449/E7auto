@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 import uuid
 import traceback
 import time
@@ -33,6 +34,7 @@ class AutomationWorker(QObject):
         round_limit: int | None = None,
         continuous_refresh: bool = False,
         report_recorder: ShopReportRecorder | None = None,
+        feature: Literal["shop", "penguin", "chaos", "blacksmith"] | None = None,
     ):
         super().__init__()
         self._config = config
@@ -43,11 +45,15 @@ class AutomationWorker(QObject):
         self._purchase_limit = purchase_limit
         if purchase_limit is not None and round_limit is not None:
             raise ValueError("only one feature limit may be selected")
+        inferred = "chaos" if round_limit is not None else "penguin" if purchase_limit is not None else "shop"
+        if feature not in (None, inferred) and not (feature == "blacksmith" and inferred == "shop"):
+            raise ValueError("the selected feature does not accept these limits")
+        self._feature = feature or inferred
         self._round_limit = round_limit
         self._continuous_refresh = continuous_refresh
         self._control = StopController()
         self._last_snapshot: RuntimeSnapshot | None = None
-        self._report_recorder = report_recorder if purchase_limit is None and round_limit is None else None
+        self._report_recorder = report_recorder if self._feature == "shop" else None
         self._reporting_logger = None
 
     def request_stop(self) -> None:
@@ -64,7 +70,7 @@ class AutomationWorker(QObject):
             logger = RunLogManager(self._project_root / "logs", self._config.logging).start(run_id)
             self._reporting_logger = logger
             session = create_production_session(
-                self._config, "chaos" if self._round_limit is not None else "shop" if self._purchase_limit is None else "penguin",
+                self._config, self._feature,
                 self._overlay, logger, self._publish_snapshot, self._control,
             )
             enabled_optional = (
@@ -72,7 +78,9 @@ class AutomationWorker(QObject):
                 if self._buy_friendship_points
                 else frozenset()
             )
-            if self._round_limit is not None:
+            if self._feature == "blacksmith":
+                final = session.run_blacksmith(run_id)
+            elif self._round_limit is not None:
                 final = session.run_chaos(self._round_limit, run_id)
             elif self._purchase_limit is None:
                 final = session.run(
@@ -111,6 +119,8 @@ class AutomationWorker(QObject):
         self.snapshot.emit(snapshot)
 
     def _initial_snapshot(self, run_id: str) -> RuntimeSnapshot:
+        if self._feature == "blacksmith":
+            return RuntimeSnapshot.blacksmith_run(run_id)
         if self._round_limit is not None:
             return RuntimeSnapshot.chaos_run(run_id, self._round_limit)
         if self._purchase_limit is not None:

@@ -1,0 +1,75 @@
+{
+  "key": "blacksmith:challenge_confirm",
+  "source": {
+    "path": "C:\\Users\\lxy\\Pictures\\Screenshots\\屏幕截图 2026-12-11 195607.png",
+    "sha256": "5bdf49c175bc05b6ea824c0236243fabaa0f46cf5ce41db11005481c92877e7c",
+    "client_in_source_xywh": [
+      61,
+      103,
+      2323,
+      1307
+    ]
+  },
+  "reference_client": [
+    2322,
+    1306
+  ],
+  "crop_client_xywh": [
+    1117,
+    914,
+    90,
+    46
+  ],
+  "crop_screen_xywh": [
+    1178,
+    1017,
+    90,
+    46
+  ],
+  "retained_pixels": 2544,
+  "edit": "User requested one extra native edge pixel. Repeat original seed on 195607 client [1105,905,118,62]: G>=180, R-B<60, components >=4 pixels. Original one 3x3 cross dilation exactly reproduced the registered image including alpha. Use two iterations from that seed. Read all retained RGB from the original screenshot. Trim unused margins. No resampling or repainting.",
+  "previous_png_sha256": "c4666b7592156efb5daa050f562e28126dc6d51efc5106785b966b1c475189db",
+  "previous_retained_pixels": 2085,
+  "review": {
+    "result": "approved",
+    "date": "2026-12-12",
+    "png_sha256": "2b2f05f19f96ee28be78c37b734668f671e47c817c567cb7ea25e80dd264f7c5"
+  },
+  "candidate_sha256": "2b2f05f19f96ee28be78c37b734668f671e47c817c567cb7ea25e80dd264f7c5",
+  "validation": {
+    "record": "D:\\E7auto\\artifacts\\tasks\\blacksmith\\20261212-162223-challenge-button-edge-1034dff9\\results\\button-edge-comparison.json",
+    "sha256": "c27653712e1a2b453a570d0a120b48cde8cc031962dcaedef54c9131bb680192",
+    "frames": 46,
+    "issues": [],
+    "scenes": {
+      "confirm": {
+        "roi": [
+          1087,
+          897,
+          148,
+          80
+        ],
+        "threshold": 0.85,
+        "structure_threshold": 0.7
+      }
+    }
+  },
+  "approved_threshold_validation": {
+    "record": "D:\\E7auto\\artifacts\\tasks\\blacksmith\\20261212-162223-challenge-button-edge-1034dff9\\results\\button-edge-approved-gates.json",
+    "sha256": "4edcab0918c08a0de0e7cf269ad45c0d48bc05f96e71f05f3d6721fd9d5fe298",
+    "scenes": {
+      "confirm": {
+        "roi": [
+          1087,
+          897,
+          148,
+          80
+        ],
+        "threshold": 0.85,
+        "structure_threshold": 0.8
+      }
+    },
+    "frames": 46,
+    "issues": []
+  }
+}

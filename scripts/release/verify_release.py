@@ -19,6 +19,7 @@ import yaml
 
 from e7auto import __version__
 from e7auto.configuration.models import LoggingConfig
+from e7auto.features.blacksmith.configuration import with_blacksmith_config
 from e7auto.features.penguin.configuration import CONTROLS
 from e7auto.features.chaos.configuration import LOBBY_STAGE_SCENES, with_chaos_config
 from e7auto.features.chaos.lineups import LINEUPS
@@ -70,6 +71,7 @@ def verify_ui_assets(ui_dir: Path) -> list[str]:
     required_pngs["shop-card-background.png"] = None
     required_pngs["penguin-card-background.png"] = None
     required_pngs["chaos-card-background.png"] = None
+    required_pngs["blacksmith-card-background.png"] = None
     for name, expected_size in required_pngs.items():
         path = ui_dir / name
         if not path.is_file():
@@ -114,7 +116,7 @@ def verify_template_assets(
     problems: list[str] = []
     crop_manifest_path = calibration_record_path("manifest.yaml", calibration_dir)
     runtime_required: set[str] = set()
-    for profile in ("common", "shop", "penguin", "chaos"):
+    for profile in ("common", "shop", "penguin", "chaos", "blacksmith"):
         try:
             catalog_path = template_dir / profile / "manifest.json"
             registered, _ = load_template_manifest(catalog_path, (2322, 1306))
@@ -490,6 +492,10 @@ def main() -> int:
                     with_chaos_config(base, lineup_id=lineup.key, target_stage=target_stage)
         except ValueError as exc:
             problems.append(f"invalid Chaos scene/resource bindings: {exc}")
+    try:
+        with_blacksmith_config(load_config(release / "config" / "internal.yaml", template_profile="blacksmith"))
+    except ValueError as exc:
+        problems.append(f"invalid blacksmith scene/resource bindings: {exc}")
     if not (release / USAGE_GUIDE_FILENAME).is_file():
         problems.append(f"missing end-user usage guide: {USAGE_GUIDE_FILENAME}")
     else:

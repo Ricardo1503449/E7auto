@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "baseline": [
+    2322,
+    1306
+  ],
+  "templates": {
+    "home_entry": {
+      "file": "home_entry.png",
+      "sha256": "49e2b6ed2f609c002fde272ded02c96720a7ffcdd6eca60e8fedfd00e8555c46",
+      "source": {
+        "record": "docs/calibration/registrations/blacksmith-home_entry-49e2b6ed2f60-1dfb271b7eac.json",
+        "record_sha256": "1dfb271b7eac4b5ced1fdb73d9f400a8d62c37d28c4d2b09edbc9ff5728cff7c"
+      }
+    },
+    "activity_title": {
+      "file": "activity_title.png",
+      "sha256": "ecfb8808c8ed4d1b871953b0d0c92d4bd0f1219a63cefaa949a20d9a7e85bf18",
+      "source": {
+        "record": "docs/calibration/registrations/blacksmith-activity_title-ecfb8808c8ed-982e7c23de29.json",
+        "record_sha256": "982e7c23de291ecf1c0bc4654b8ccdaf7da7ac55d9cbe64ef99dd4f6a06bbb4e"
+      }
+    },
+    "sell_all": {
+      "file": "sell_all.png",
+      "sha256": "64f22cd8fb2359fb67f564bcb82dfb52f4cece3c8f6e60a5ad115f672ad3de17",
+      "source": {
+        "record": "docs/calibration/registrations/blacksmith-sell_all-64f22cd8fb23-a739a35eef13.json",
+        "record_sha256": "a739a35eef132f9e72edb8ab85f2faa508f239813a4e94c49989c2ff16f95d74"
+      }
+    },
+    "fever_full": {
+      "file": "fever_full.png",
+      "sha256": "2863f8735ff81a8e47b9a10ca18294abedc6293fa056647f8443dc2ce9f775d3",
+      "source": {
+        "record": "docs/calibration/registrations/blacksmith-fever_full-2863f8735ff8-4f7c8ca265ba.json",
+        "record_sha256": "4f7c8ca265ba0b4a13caa23703836ae2c5327c6c481362e797ea5add5c5dd401"
+      }
+    },
+    "levelup_title": {
+      "file": "levelup_title.png",
+      "sha256": "0b8475ea7ea4377f48ee2f267e4d65392d020da79275b1e7f81c42ce3747136d",
+      "source": {
+        "record": "docs/calibration/registrations/blacksmith-levelup_title-0b8475ea7ea4-62d9eca3cba1.json",
+        "record_sha256": "62d9eca3cba1fe1ba183f52b9c13ff003b8ac1efb5044acf30adbb4a429d8af8"
+      }
+    },
+    "levelup_close": {
+      "file": "levelup_close.png",
+      "sha256": "39a95fa386ca11a64bfb44384e5255119fdef119c0f47d4b4340a9ab79872e84",
+      "source": {
+        "record": "docs/calibration/registrations/blacksmith-levelup_close-39a95fa386ca-40cab1bfac79.json",
+        "record_sha256": "40cab1bfac79eb9401c927e82a2f67273fa39b70c9242cbe335e60a56d0ca0d0"
+      }
+    },
+    "skill_upgrade_arrow": {
+      "file": "skill_upgrade_arrow.png",
+      "sha256": "c5599e7fa4c90188e17e34f00e793a11e1538db3bcb58d09d99d42dcd3516073",
+      "source": {
+        "record": "docs/calibration/registrations/blacksmith-skill_upgrade_arrow-c5599e7fa4c9-4cefbd82f4ad.json",
+        "record_sha256": "4cefbd82f4ad450f62e6914b9063ee05465f4b54134f64112fe32179aebe0ed4"
+      }
+    },
+    "skill_panel_title": {
+      "file": "skill_panel_title.png",
+      "sha256": "6416ef065da9b7ba38ccd5fbb2bb82ae41ba50a8fa006e1b70abcebfe137f679",
+      "source": {
+        "record": "docs/calibration/registrations/blacksmith-skill_panel_title-6416ef065da9-55f114dc7239.json",
+        "record_sha256": "55f114dc72390f412464ba17266388d42fd61804ec94a8c9dc0bc53308fc206b"
+      }
+    },
+    "quest_reward_ready": {
+      "file": "quest_reward_ready.png",
+      "sha256": "7f015bd239906b0ff5cfcce53dc640ab8a6c8316eb513fda061862d01c0989ed",
+      "source": {
+        "record": "docs/calibration/registrations/blacksmith-quest_reward_ready-7f015bd23990-8e7a8e43a2c9.json",
+        "record_sha256": "8e7a8e43a2c921d3d21995da403238ea8e29cf6e830eca0b620c9995d875b086"
+      }
+    },
+    "challenge_ready": {
+      "file": "challenge_ready.png",
+      "sha256": "bcaaa85c6b80638cf0f48d27c1db1aa92e7e2f9b0f578f044dd20fbcdb6d659e",
+      "source": {
+        "record": "docs/calibration/registrations/blacksmith-challenge_ready-bcaaa85c6b80-b6cbc902fc4c.json",
+        "record_sha256": "b6cbc902fc4c474df76e45d76aa0ff5548af658ebae048d8eb679b2a75ac45a4"
+      }
+    },
+    "challenge_retry": {
+      "file": "challenge_retry.png",
+      "sha256": "463fc5df6c0cc40464adda9cb17ff22ad0d40b0c358d17c76a571bc218d242da",
+      "source": {
+        "record": "docs/calibration/registrations/blacksmith-challenge_retry-463fc5df6c0c-94d917c9955a.json",
+        "record_sha256": "94d917c9955acb23663a5fd7f204926a7f7123471013b3ac1d26cd6ea2ed9ca5"
+      }
+    },
+    "challenge_confirm": {
+      "file": "challenge_confirm.png",
+      "sha256": "2b2f05f19f96ee28be78c37b734668f671e47c817c567cb7ea25e80dd264f7c5",
+      "source": {
+        "record": "docs/calibration/registrations/blacksmith-challenge_confirm-2b2f05f19f96-d21a153dddf8.json",
+        "record_sha256": "d21a153dddf82e0d7536e082d6c9cbaa778fa0df4ae35653e2ebe5cf4ed1dd54"
+      }
+    }
+  },
+  "retired_templates": {
+    "storage_full": {
+      "file": "storage_full.png",
+      "sha256": "b5bdff6137cf154ca1debb7db1144a2450ae75ae1665d6c90a12023e2fa5eaa1",
+      "source": {
+        "record": "docs/calibration/registrations/blacksmith-storage_full-b5bdff6137cf-32b8041cf159.json",
+        "record_sha256": "32b8041cf1599d55251c7d612f2b36331684138380ad9c9252130452132b2ae9"
+      }
+    },
+    "skill_upgrade_entry": {
+      "file": "skill_upgrade_entry.png",
+      "sha256": "6072a5b48a69ca1d104c2857af558a26156c7c0cafebc06e54d73fce9c7284fd",
+      "source": {
+        "record": "docs/calibration/registrations/blacksmith-skill_upgrade_entry-6072a5b48a69-0e1026d0216f.json",
+        "record_sha256": "0e1026d0216f36f93b1ed384f8c74b0ad7a13544fe06399c02d40a46aaa57b50"
+      }
+    }
+  }
+}

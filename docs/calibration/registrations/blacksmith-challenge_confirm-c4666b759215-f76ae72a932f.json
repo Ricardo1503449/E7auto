@@ -1,0 +1,60 @@
+{
+  "key": "blacksmith:challenge_confirm",
+  "source": {
+    "path": "C:\\Users\\lxy\\Pictures\\Screenshots\\屏幕截图 2026-12-11 195607.png",
+    "sha256": "5bdf49c175bc05b6ea824c0236243fabaa0f46cf5ce41db11005481c92877e7c",
+    "client_in_source_xywh": [
+      61,
+      103,
+      2323,
+      1307
+    ]
+  },
+  "reference_client": [
+    2322,
+    1306
+  ],
+  "crop_client_xywh": [
+    1118,
+    915,
+    88,
+    44
+  ],
+  "crop_screen_xywh": [
+    1179,
+    1018,
+    88,
+    44
+  ],
+  "edit": "Original white text from the success panel in [1105,905,118,62]. Select G>=180 and R-B<60, components of at least four pixels, include one edge pixel with a 3x3 cross kernel. Retain native RGB under binary alpha. All other pixels are transparent.",
+  "retained_pixels": 2085,
+  "candidate_sha256": "c4666b7592156efb5daa050f562e28126dc6d51efc5106785b966b1c475189db",
+  "review": {
+    "result": "approved",
+    "date": "2026-12-12",
+    "png_sha256": "c4666b7592156efb5daa050f562e28126dc6d51efc5106785b966b1c475189db"
+  },
+  "validation": {
+    "record": "D:\\E7auto\\artifacts\\tasks\\blacksmith\\20261212-125031-level-challenge-ec16511c\\results\\challenge-template-replay.json",
+    "sha256": "438bb8df1745e8b1ac96a62e76625e813ed701a381de47fd8c58e36d6dfb1f3a",
+    "frames": 39,
+    "originals": 13,
+    "bindings": {
+      "confirm": {
+        "template": "challenge_confirm",
+        "roi": [
+          1087,
+          897,
+          148,
+          80
+        ],
+        "threshold": 0.92,
+        "structure_threshold": 0.7,
+        "click": [
+          1161,
+          936
+        ]
+      }
+    }
+  }
+}

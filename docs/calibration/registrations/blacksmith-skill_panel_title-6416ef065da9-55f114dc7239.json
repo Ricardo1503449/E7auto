@@ -1,0 +1,34 @@
+{
+  "source": {
+    "path": "C:\\Users\\lxy\\Pictures\\Screenshots\\屏幕截图 2026-12-11 125207.png",
+    "sha256": "6280bac09c4222bc2a0d12f53f88d5edf47db900f1cac33e6601dcd65aed151d",
+    "client": [
+      38,
+      87,
+      2322,
+      1306
+    ]
+  },
+  "screen_crop": [
+    1145,
+    586,
+    85,
+    43
+  ],
+  "reference_client": [
+    2322,
+    1306
+  ],
+  "edit": "Original foreground RGB with one pixel of original edge pixels and a binary alpha mask",
+  "candidate_sha256": "6416ef065da9b7ba38ccd5fbb2bb82ae41ba50a8fa006e1b70abcebfe137f679",
+  "validation": {
+    "record": "artifacts\\tasks\\blacksmith\\20261211-150512-skill-upgrades-4bc10954\\results\\skill-candidate-replay-refined-arrow.json",
+    "record_sha256": "9a6f121722d1e51d3d92deae3770e9c51c4a99633a9f12aa332256336afcd368",
+    "frames": 21
+  },
+  "user_review": {
+    "result": "approved",
+    "date": "2026-12-11",
+    "png_sha256": "6416ef065da9b7ba38ccd5fbb2bb82ae41ba50a8fa006e1b70abcebfe137f679"
+  }
+}

@@ -25,6 +25,7 @@ template_manifests:
   common: ../assets/templates/common/manifest.json
   shop: ../assets/templates/shop/manifest.json
   penguin: ../assets/templates/penguin/manifest.json
+  blacksmith: ../assets/templates/blacksmith/manifest.json
 
 network:
   clear_frames: 3
@@ -189,6 +190,101 @@ startup_navigation:
     roi: [1980, 1000, 140, 150]
     threshold: 0.85
     structure_threshold: 0.80
+
+blacksmith:
+  storage_click: [1568, 1182]
+  storage_count:
+    roi: [1538, 1109, 224, 54]
+    sell_at: 40
+    dark_limit: 130
+    red_delta: 65
+    digit_height: [27, 37]
+    slash_height: [36, 44]
+    digit_confidence: 0.88
+    digit_margin: 0.10
+  fever_retry_ms: 3000
+  reward_click_interval_ms: 1500
+  reward_clear_ms: 5000
+  scenes:
+    home_entry:
+      roi: [889, 1084, 991, 204]
+      threshold: 0.85
+      structure_threshold: 0.80
+    activity_title:
+      roi: [30, 16, 488, 85]
+      threshold: 0.85
+      structure_threshold: 0.80
+    quest_reward_ready:
+      roi: [1759, 105, 533, 243]
+      threshold: 0.985
+      structure_threshold: 0.80
+    sell_all:
+      roi: [971, 1063, 380, 150]
+      threshold: 0.85
+      structure_threshold: 0.80
+    fever_full:
+      roi: [1763, 1143, 225, 142]
+      threshold: 0.85
+      structure_threshold: 0.80
+    levelup_title:
+      roi: [990, 225, 340, 105]
+      threshold: 0.85
+      structure_threshold: 0.80
+    levelup_close:
+      roi: [1035, 1227, 252, 69]
+      threshold: 0.85
+      structure_threshold: 0.80
+  skills:
+    scenes:
+      panel:
+        roi: [1034, 456, 254, 125]
+        threshold: 0.85
+        structure_threshold: 0.80
+      activity_arrow:
+        roi: [125, 689, 98, 152]
+        threshold: 0.90
+        structure_threshold: 0.70
+      card_arrow:
+        roi: [342, 1049, 86, 134]
+        threshold: 0.90
+        structure_threshold: 0.70
+    open_click: [112, 831]
+    submit_click: [269, 1141]
+    cards_per_view: 5
+    card_spacing_px: 408
+    drag_start: [2181, 960]
+    drag_duration_ms: 60
+    drag_step_ms: 10
+    back_click: [69, 59]
+    submit_interval_ms: 1500
+    swipe_after_ms: 1000
+    no_arrow_ms: 5000
+  challenge:
+    scenes:
+      open:
+        roi: [1058, 249, 206, 58]
+        threshold: 0.90
+        structure_threshold: 0.80
+      start:
+        roi: [1058, 1169, 206, 55]
+        threshold: 0.90
+        structure_threshold: 0.80
+      running:
+        roi: [125, 1208, 190, 67]
+        threshold: 0.85
+        structure_threshold: 0.80
+      retry:
+        roi: [1178, 958, 192, 62]
+        threshold: 0.85
+        structure_threshold: 0.80
+      confirm:
+        roi: [1087, 897, 148, 80]
+        threshold: 0.85
+        structure_threshold: 0.80
+    open_click: [1161, 236]
+    start_click: [1161, 1147]
+    retry_click: [1274, 936]
+    confirm_click: [1161, 936]
 
 timing:
   drag_end_hold_ms: 200
