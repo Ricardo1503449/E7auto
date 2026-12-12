@@ -28,6 +28,7 @@
 - [更新清单与安装包分发](development/UPDATE_DELIVERY.md)
 - [更新分发验证](validation/common/UPDATE_DELIVERY_VALIDATION.md)
 
+- [v1.6.0 工作区审查与版本验证](releases/v1.6.0/VALIDATION.md)（铁匠之路与列表拖动）
 - [v1.5.9 工作区审查与版本验证](releases/v1.5.9/VALIDATION.md)（后台更新、商店扫描、网络识别及统计轮询）
 - [v1.5.8 工作区审查与版本验证](releases/v1.5.8/VALIDATION.md)（小窗口自动战斗和商店返回、滚动及页面确认）
 - [v1.5.7 工作区审查与版本验证](releases/v1.5.7/VALIDATION.md)（窗口准备、悬浮窗中心与后台更新）
