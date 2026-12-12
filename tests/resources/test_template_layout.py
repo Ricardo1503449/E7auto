@@ -155,6 +155,17 @@ def test_release_verification_uses_source_provenance_for_portable_installation(i
     ))
 
 
+def test_release_rejects_files_outside_the_runtime_template_catalogs(installation):
+    templates = installation / "assets/templates"
+    extras = ("README.md", "common/digits/manifest.json", "shop/notes.json", "penguin/preview.png")
+    for name in extras:
+        (templates / name).write_bytes(b"unregistered")
+
+    assert sorted(verify_template_assets(templates)) == sorted(
+        f"unexpected template asset: {name}" for name in extras
+    )
+
+
 def test_custom_calibration_output_and_manifest_directory(tmp_path):
     output, manifest = calibration_output_dirs(tmp_path / "export")
     assert output == manifest == tmp_path / "export"

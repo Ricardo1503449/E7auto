@@ -116,7 +116,8 @@ def verify_template_assets(
     problems: list[str] = []
     crop_manifest_path = calibration_record_path("manifest.yaml", calibration_dir)
     runtime_required: set[str] = set()
-    for profile in ("common", "shop", "penguin", "chaos", "blacksmith"):
+    profiles = ("common", "shop", "penguin", "chaos", "blacksmith")
+    for profile in profiles:
         try:
             catalog_path = template_dir / profile / "manifest.json"
             registered, _ = load_template_manifest(catalog_path, (2322, 1306))
@@ -371,16 +372,20 @@ def verify_template_assets(
                 problems.append(f"penguin template integrity mismatch: {filename}")
     except (OSError, KeyError, TypeError, ValueError, AttributeError) as exc:
         problems.append(f"invalid penguin manifest: {exc}")
+    manifests = {f"{profile}/manifest.json" for profile in profiles}
     actual = {
         path.relative_to(template_dir).as_posix()
-        for path in template_dir.rglob("*.png") if path.is_file()
-    }
+        for path in template_dir.rglob("*") if path.is_file()
+    } - manifests
     for name in sorted(required - actual):
         problems.append(f"missing template asset: {name}")
     for name in sorted(actual - required):
         problems.append(f"unexpected template asset: {name}")
     for name in sorted(required & actual):
         path = template_dir / name
+        if path.suffix.lower() != ".png":
+            problems.append(f"unexpected template asset: {name}")
+            continue
         loaded = cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
         if (
             loaded is None
