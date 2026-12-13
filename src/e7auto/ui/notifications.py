@@ -7,16 +7,13 @@ from pathlib import Path
 from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QApplication
 
-from e7auto.core.domain import RuntimeSnapshot, StopReason
+from e7auto.core.domain import NORMAL_COMPLETION, RuntimeSnapshot, StopReason
 
 
 _FEATURE_NAMES = {
     "shop_refresh": "刷新秘密商店", "penguin_exchange": "红叶换企鹅", "chaos": "自动卡厄思",
     "blacksmith": "铁匠之路",
 }
-_COMPLETED = {StopReason.BUDGET_COMPLETE, StopReason.PENGUIN_LIMIT_COMPLETE, StopReason.CHAOS_COMPLETE}
-_EXPECTED = {StopReason.REFRESH_STRATEGY_EXHAUSTED, StopReason.PURCHASE_FUNDS_INSUFFICIENT,
-             StopReason.PENGUIN_FUNDS_COMPLETE}
 _REASONS = {
     StopReason.BUDGET_COMPLETE: "已达到天空石消耗上限",
     StopReason.REFRESH_STRATEGY_EXHAUSTED: "已达到连续未出货的刷新策略上限",
@@ -55,7 +52,12 @@ def completion_message(snapshot: RuntimeSnapshot) -> tuple[str, str] | None:
         return None
     if reason in {StopReason.GAME_WINDOW_NOT_FOUND, StopReason.MULTIPLE_GAME_WINDOWS}:
         return "E7auto · 启动失败", _REASONS[reason]
-    outcome = "已完成" if reason in _COMPLETED else "已停止" if reason in _EXPECTED else "异常停止"
+    if reason in NORMAL_COMPLETION:
+        outcome = "已完成"
+    elif reason is StopReason.PURCHASE_FUNDS_INSUFFICIENT:
+        outcome = "已停止"
+    else:
+        outcome = "异常停止"
     name = _FEATURE_NAMES.get(snapshot.feature_id, "脚本")
     detail = _REASONS.get(reason, "运行异常，请查看日志")
     if snapshot.feature_id == "blacksmith":

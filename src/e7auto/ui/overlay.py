@@ -271,7 +271,7 @@ class StatsOverlay(QWidget):
         offset: QPoint,
     ) -> None:
         self._stop_pending = False
-        self._set_dismissible(False)
+        self._set_dismissible(None)
         self._set_collapsed(False)
         self._offset = offset
         show_shop_stats = not (self._penguins or self._chaos or self._blacksmith)
@@ -340,6 +340,7 @@ class StatsOverlay(QWidget):
                     f"当前状态：{OverlayActivityStatus.REFRESHING.value}",
                     f"当前状态：{OverlayActivityStatus.TRANSFERRING.value}",
                     f"当前状态：{OverlayActivityStatus.RECONNECTING.value}",
+                    f"当前状态：{OverlayActivityStatus.COMPLETED.value}",
                     f"当前状态：{OverlayActivityStatus.STOPPED.value}",
                     *(
                         (f"当前状态：{status.value}" for status in (
@@ -423,22 +424,18 @@ class StatsOverlay(QWidget):
         return f"已耗时：{hours}时{minutes}分{seconds}秒"
 
     def update_snapshot(self, snapshot: RuntimeSnapshot) -> None:
+        self._status.setText(f"当前状态：{snapshot.overlay_status.value}")
+        self._set_dismissible(snapshot.overlay_status if snapshot.is_final else None)
         if snapshot.feature_id == "blacksmith":
-            self._status.setText(f"当前状态：{snapshot.overlay_status.value}")
-            self._set_dismissible(snapshot.is_final)
             return
         if snapshot.feature_id == "chaos":
             self._currency.setText(f"已完成轮数：{snapshot.rounds_completed} / {snapshot.round_limit}")
             self._defeats.setText(f"战败次数：{snapshot.defeats}")
-            self._status.setText(f"当前状态：{snapshot.overlay_status.value}")
-            self._set_dismissible(snapshot.is_final)
             return
         if snapshot.feature_id == "penguin_exchange":
             self._currency.setText(
                 f"已购买次数：{snapshot.purchases_completed} / {snapshot.purchase_limit}"
             )
-            self._status.setText(f"当前状态：{snapshot.overlay_status.value}")
-            self._set_dismissible(snapshot.is_final)
             return
         for tally in snapshot.targets:
             label = self._target_labels.get(tally.target_id)
@@ -450,8 +447,6 @@ class StatsOverlay(QWidget):
         self._no_target.setText(
             f"已经{snapshot.refreshes_without_mandatory_target}次未出货"
         )
-        self._status.setText(f"当前状态：{snapshot.overlay_status.value}")
-        self._set_dismissible(snapshot.is_final)
 
     def _position_corner_buttons(self) -> None:
         self._collapse_button.move(4, 4)
@@ -464,14 +459,16 @@ class StatsOverlay(QWidget):
         self._stop_button.raise_()
         self._close_button.raise_()
 
-    def _set_dismissible(self, enabled: bool) -> None:
+    def _set_dismissible(self, final_status: OverlayActivityStatus | None) -> None:
+        enabled = final_status is not None
         self._dismissible = enabled
         self._stop_button.setEnabled(not enabled and not self._stop_pending)
         self._stop_button.setCursor(
             Qt.CursorShape.PointingHandCursor if self._stop_button.isEnabled()
             else Qt.CursorShape.ArrowCursor
         )
-        self._stop_button.setAccessibleDescription("已停止" if enabled else "正在停止…" if self._stop_pending else "停止当前运行的脚本")
+        description = "正在停止…" if self._stop_pending else "停止当前运行的脚本"
+        self._stop_button.setAccessibleDescription(final_status.value if final_status is not None else description)
         self._close_button.setVisible(enabled and self.isVisible())
         if enabled:
             self._position_corner_buttons()
@@ -481,7 +478,7 @@ class StatsOverlay(QWidget):
         if self._dismissible or self._stop_pending:
             return
         self._stop_pending = True
-        self._set_dismissible(False)
+        self._set_dismissible(None)
         self.stop_requested.emit()
 
     @Slot()

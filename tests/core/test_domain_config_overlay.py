@@ -62,7 +62,7 @@ def test_runtime_snapshot_is_immutable_and_freezes_after_final() -> None:
     assert initial.refreshes_without_mandatory_target == 0
     assert initial.overlay_status is OverlayActivityStatus.STARTED
     assert final.targets[0].acquired == 1
-    assert final.overlay_status is OverlayActivityStatus.STOPPED
+    assert final.overlay_status is OverlayActivityStatus.COMPLETED
     assert final.with_incremented_target("wood") is final
     assert final.transitioned(RunState.SCANNING_TOP) is final
 

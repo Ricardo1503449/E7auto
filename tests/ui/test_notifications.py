@@ -37,9 +37,9 @@ def test_all_terminal_reasons_are_explained_except_manual_stop(reason):
     (StopReason.BUDGET_COMPLETE, "已完成"),
     (StopReason.PENGUIN_LIMIT_COMPLETE, "已完成"),
     (StopReason.CHAOS_COMPLETE, "已完成"),
-    (StopReason.REFRESH_STRATEGY_EXHAUSTED, "已停止"),
+    (StopReason.REFRESH_STRATEGY_EXHAUSTED, "已完成"),
     (StopReason.PURCHASE_FUNDS_INSUFFICIENT, "已停止"),
-    (StopReason.PENGUIN_FUNDS_COMPLETE, "已停止"),
+    (StopReason.PENGUIN_FUNDS_COMPLETE, "已完成"),
     (StopReason.CAPTURE_FAILURE, "异常停止"),
     (StopReason.INTERNAL_ERROR, "异常停止"),
 ])
@@ -47,6 +47,8 @@ def test_notification_outcome_and_feature_progress(reason, outcome):
     snapshot = RuntimeSnapshot.penguins("run", 10).with_penguin_purchase().finalized(reason)
     title, message = completion_message(snapshot)
     assert title == f"E7auto · 红叶换企鹅{outcome}"
+    assert snapshot.overlay_status.value == ("已完成" if outcome == "已完成" else "已停止")
+    assert _REASONS[reason] in message
     assert "1/10" in message
 
 

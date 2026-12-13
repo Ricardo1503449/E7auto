@@ -93,7 +93,7 @@ def test_no_target_strategy_runs_all_recovery_stages_then_stops() -> None:
         OverlayActivityStatus.REFRESHING,
         OverlayActivityStatus.TRANSFERRING,
         OverlayActivityStatus.REFRESHING,
-        OverlayActivityStatus.STOPPED,
+        OverlayActivityStatus.COMPLETED,
     ]
     waits = [fields for event, fields in logger.events if event == "refresh_strategy_wait_started"]
     assert [(item["mode"], item["seconds"]) for item in waits] == [

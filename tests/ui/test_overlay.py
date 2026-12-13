@@ -166,9 +166,9 @@ def test_stats_overlay_keeps_one_size_for_all_runtime_values(miss_count) -> None
         assert overlay.size() == fixed_size
         assert not overlay._elapsed_timer.isActive()
         assert overlay.isVisible()
-        assert overlay._status.text() == "当前状态：已停止"
+        assert overlay._status.text() == "当前状态：已完成"
         assert overlay._stop_button.toolTip() == ""
-        assert overlay._stop_button.accessibleDescription() == "已停止"
+        assert overlay._stop_button.accessibleDescription() == "已完成"
         assert all(label.sizeHint().width() <= label.width() for label in overlay.findChildren(QLabel))
     finally:
         overlay.close()

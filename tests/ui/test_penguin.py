@@ -159,7 +159,7 @@ def test_penguin_overlay_has_three_lines_and_preserves_final_count():
         app.processEvents()
         assert overlay.isVisible()
         assert overlay._currency.text() == "已购买次数：12 / 20"
-        assert overlay._status.text() == "当前状态：已停止"
+        assert overlay._status.text() == "当前状态：已完成"
         assert not overlay._elapsed_timer.isActive()
         assert all(label.sizeHint().width() <= label.width()
                    for label in overlay.findChildren(QLabel) if label.isVisible())

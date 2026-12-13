@@ -78,6 +78,13 @@ class StopReason(str, Enum):
     CHAOS_BATTLE_TIMEOUT = "chaos_battle_timeout"
 
 
+NORMAL_COMPLETION = frozenset({
+    StopReason.BUDGET_COMPLETE, StopReason.REFRESH_STRATEGY_EXHAUSTED,
+    StopReason.PENGUIN_LIMIT_COMPLETE, StopReason.PENGUIN_FUNDS_COMPLETE,
+    StopReason.CHAOS_COMPLETE,
+})
+
+
 @dataclass(frozen=True, slots=True)
 class TargetTally:
     target_id: str
@@ -210,7 +217,7 @@ class RuntimeSnapshot:
         return replace(
             self,
             state=RunState.STOPPED,
-            overlay_status=(OverlayActivityStatus.COMPLETED if reason == StopReason.CHAOS_COMPLETE
+            overlay_status=(OverlayActivityStatus.COMPLETED if reason in NORMAL_COMPLETION
                             else OverlayActivityStatus.STOPPED),
             is_final=True,
             stop_reason=reason,

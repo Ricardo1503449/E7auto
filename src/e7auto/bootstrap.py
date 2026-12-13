@@ -1,7 +1,7 @@
 """Explicit feature selection and production service composition."""
 from __future__ import annotations
 import uuid
-from e7auto.core.domain import RuntimeSnapshot, StopReason
+from e7auto.core.domain import NORMAL_COMPLETION, RuntimeSnapshot, StopReason
 from e7auto.runtime.session import RuntimeSession
 from e7auto.runtime.stop_control import StopController
 from e7auto.runtime.contracts import RunPolicy
@@ -16,11 +16,6 @@ from e7auto.vision.network import NetworkVision
 from e7auto.vision.matching import TemplateMatcher
 from e7auto.vision.candidates import CandidateCache
 
-NORMAL_COMPLETION = frozenset({
-    StopReason.BUDGET_COMPLETE, StopReason.REFRESH_STRATEGY_EXHAUSTED,
-    StopReason.PENGUIN_LIMIT_COMPLETE, StopReason.PENGUIN_FUNDS_COMPLETE,
-    StopReason.CHAOS_COMPLETE,
-})
 RUN_POLICY = RunPolicy(
     normal_completion=NORMAL_COMPLETION,
     expected_stops=NORMAL_COMPLETION | {
