@@ -100,6 +100,14 @@
         "record": "docs/calibration/registrations/blacksmith-challenge_confirm-2b2f05f19f96-d21a153dddf8.json",
         "record_sha256": "d21a153dddf82e0d7536e082d6c9cbaa778fa0df4ae35653e2ebe5cf4ed1dd54"
       }
+    },
+    "progress_changed": {
+      "file": "progress_changed.png",
+      "sha256": "10337711b1f573bc4aa8fbacf0e7326db68b5d3d8d7089475032d28d8352b046",
+      "source": {
+        "record": "docs/calibration/registrations/blacksmith-progress_changed-10337711b1f5-fd6950818ee7.json",
+        "record_sha256": "fd6950818ee7c3b17e3b1fb567c6afbaa10069bc652a1380237f90954700a362"
+      }
     }
   },
   "retired_templates": {

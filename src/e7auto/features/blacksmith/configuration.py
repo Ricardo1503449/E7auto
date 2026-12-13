@@ -6,6 +6,7 @@ from math import isfinite
 
 import yaml
 
+from e7auto.configuration.daily_reset import DailyResetSettings, load_daily_reset
 from e7auto.configuration.models import AppConfig, ConfigError, NavigationTemplate
 from e7auto.core.types import Point, Rect, Size
 from e7auto.resources.manifest import load_template_manifest
@@ -13,7 +14,7 @@ from e7auto.resources.manifest import load_template_manifest
 
 SCENE_KEYS = frozenset({
     "home_entry", "activity_title", "sell_all", "fever_full",
-    "levelup_title", "levelup_close", "quest_reward_ready",
+    "levelup_title", "levelup_close", "quest_reward_ready", "progress_changed",
 })
 TEMPLATE_PREFIX = "blacksmith:"
 SKILL_TEMPLATES = {
@@ -75,6 +76,7 @@ class ChallengeConfig:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class BlacksmithConfig(AppConfig):
     scenes: dict[str, NavigationTemplate]
+    daily_reset: DailyResetSettings
     storage_click: Point
     storage_count: StorageCountConfig
     fever_retry_ms: int
@@ -217,8 +219,10 @@ def with_blacksmith_config(config: AppConfig) -> BlacksmithConfig:
     except (KeyError, TypeError, ValueError, OSError, yaml.YAMLError) as exc:
         raise ConfigError([f"blacksmith: {exc}"]) from exc
 
+    daily_reset, shared_paths = load_daily_reset(config)
     settings = {field.name: getattr(config, field.name) for field in fields(AppConfig)}
-    settings["template_paths"] = {**config.template_paths, **asset_paths}
-    return BlacksmithConfig(**settings, scenes=scenes, storage_click=point, storage_count=storage_count,
+    settings["template_paths"] = {**config.template_paths, **shared_paths, **asset_paths}
+    return BlacksmithConfig(**settings, scenes=scenes, daily_reset=daily_reset,
+                            storage_click=point, storage_count=storage_count,
                             fever_retry_ms=raw["fever_retry_ms"], skills=skills, challenge=challenge,
                             reward_click_interval_ms=raw["reward_click_interval_ms"], reward_clear_ms=raw["reward_clear_ms"])

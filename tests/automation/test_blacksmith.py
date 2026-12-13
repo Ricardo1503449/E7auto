@@ -4,6 +4,7 @@ from dataclasses import fields, replace
 import pytest
 
 from e7auto.bootstrap import AutomationSession
+from e7auto.configuration.daily_reset import DailyResetSettings
 from e7auto.configuration.models import AppConfig
 from e7auto.core.domain import OverlayActivityStatus, StopReason
 from e7auto.core.observations import Observation
@@ -11,7 +12,7 @@ from e7auto.core.types import ClientPoint, ClientRect, Point, Rect
 from e7auto.features.blacksmith.configuration import (
     BlacksmithConfig, ChallengeConfig, SkillUpgradeConfig, StorageCountConfig, TEMPLATE_PREFIX,
 )
-from e7auto.features.blacksmith.vision import Page, Scene
+from e7auto.features.blacksmith.vision import Page, Scan, Scene
 from e7auto.runtime.stop_control import StopController
 from tests.helpers import make_config, make_dependencies
 
@@ -34,6 +35,10 @@ SKILLS = SkillUpgradeConfig(
 CHALLENGE = ChallengeConfig(
     scenes={}, open_click=Point(50, 13), start_click=Point(50, 70),
     retry_click=Point(55, 57), confirm_click=Point(50, 57),
+)
+DAILY_RESET = DailyResetSettings(
+    scenes={}, component_layouts={}, observe_ms=2000, poll_ms=100, stable_frames=3,
+    page_timeout_ms=15000, close_retry_ms=1500, close_max_attempts=3,
 )
 
 
@@ -59,6 +64,12 @@ PROMPT = Scene(Page.CHALLENGE_PROMPT, control=hit("four_dots", ClientPoint(50, 7
 RUNNING = Scene(Page.CHALLENGE_RUNNING)
 FAILED = Scene(Page.CHALLENGE_FAILED, control=hit("retry", ClientPoint(55, 60)))
 SUCCESS = Scene(Page.CHALLENGE_SUCCESS, control=hit("confirm", ClientPoint(50, 57)))
+PROGRESS = Scene(Page.PROGRESS_CHANGED, title=hit("progress_changed", ClientPoint(50, 36)),
+                 control=hit("date_change_close", ClientPoint(50, 49)))
+DATE = Scene(Page.DATE_CHANGE, title=hit("date_change_title", ClientPoint(50, 24)),
+             control=hit("date_change_close", ClientPoint(50, 53)))
+SIGN_IN = Scene(Page.UNKNOWN, control=hit("daily_signin_confirm", ClientPoint(80, 71)))
+HOME = Scene(Page.UNKNOWN, control=hit("entry", ClientPoint(57, 61)))
 
 
 def skill_panel(*, arrow=False):
@@ -82,17 +93,25 @@ class Game:
         self.events = []
 
     def home_entry(self, _frame):
+        if self.current is HOME:
+            return HOME.control
         return hit("entry", ENTER) if not self.clicks else None
+
+    def daily_control(self, _frame, name):
+        for control in (self.current.title, self.current.control):
+            if control is not None and control.object_id == name:
+                return control
+        return None
 
     def entry_destination(self, frame):
         scene = self.scene(frame)
-        if scene.page is Page.ACTIVITY:
+        if scene.page in (Page.ACTIVITY, Page.PROGRESS_CHANGED, Page.DATE_CHANGE):
             return scene.title
         if scene.page is Page.LEVELUP:
             return scene.control
         return None
 
-    def scene(self, frame, confirmed_activity=None):
+    def scene(self, frame, confirmed_activity=None, scan=Scan.FULL):
         scene = self.read_scene(frame)
         if scene.page is Page.ACTIVITY:
             if confirmed_activity is not None:
@@ -148,7 +167,7 @@ class Game:
                 digit_height=(4, 7), slash_height=(7, 9), digit_confidence=0.88, digit_margin=0.10,
             ),
             scenes={}, storage_click=OPEN_STORAGE, fever_retry_ms=3000, skills=skills,
-            challenge=CHALLENGE,
+            challenge=CHALLENGE, daily_reset=DAILY_RESET,
             reward_click_interval_ms=1500, reward_clear_ms=5000,
         )
         deps, _, inputs, _, logger = make_dependencies(self)
@@ -533,31 +552,95 @@ def test_fever_third_attempt_succeeds_and_next_charge_resets_after_interruptions
     assert timestamps[2] - timestamps[1] >= 3.0
 
 
-def test_fever_stops_after_three_attempts_and_three_frames_past_the_response_interval():
+def test_fever_keeps_retrying_after_three_attempts_at_the_same_interval():
     full_energy = activity(fever=True)
-    game = Game([(ENTER, full_energy), (FEVER, full_energy), (FEVER, full_energy), (FEVER, full_energy)])
+    game = Game([(ENTER, full_energy)] + [(FEVER, full_energy)] * 4 + [(FEVER, activity())],
+                stop_on="blacksmith_fever_confirmed")
+    final, _ = game.run()
+
+    assert final.stop_reason is StopReason.MANUAL_STOP
+    assert [event["attempt"] for event in game.logged("input")
+            if event["action"] == "blacksmith_activate_fever"] == [1, 2, 3, 4, 5]
+    clicks = [time for point, time in game.clicks if point == FEVER]
+    assert all(3.0 <= later - earlier < 3.2 for earlier, later in zip(clicks, clicks[1:]))
+
+
+def test_error_after_fever_reconnect_requires_joint_hits_and_retries_only_the_close():
+    close = PROGRESS.control.anchor
+    game = Game([
+        (ENTER, activity(fever=True)), (FEVER, activity(fever=True)),
+        (close, PROGRESS), (close, activity()),
+    ], stop_on="blacksmith_fever_confirmed")
+    samples = iter([PROGRESS, PROGRESS, replace(PROGRESS, control=None), PROGRESS, PROGRESS, PROGRESS])
     read_scene = game.read_scene
-    frames_after_response_interval = []
 
-    def track_frames(frame):
-        scene = read_scene(frame)
-        if game.points.count(FEVER) == 3 and game.clock.now >= game.clicks[-1][1] + 3.0:
-            frames_after_response_interval.append(game.clock.now)
-            assert len(frames_after_response_interval) <= 3
-            position = ClientPoint(FEVER.x + 4 * (len(frames_after_response_interval) - 1), FEVER.y)
-            return replace(scene, fever_full=hit("100%", position))
-        return scene
+    def after_fever(frame):
+        if game.points[-1:] == [FEVER]:
+            if not game.logged("network_recovered"):
+                game.loading_samples = 4
+                return activity(fever=True)
+            return next(samples)
+        return read_scene(frame)
 
-    game.read_scene = track_frames
+    game.read_scene = after_fever
     final, statuses = game.run()
 
-    assert final.stop_reason is StopReason.RECOGNITION_TIMEOUT
-    assert statuses[-1] is OverlayActivityStatus.STOPPED
-    assert game.points == [ENTER, FEVER, FEVER, FEVER]
-    assert game.current is full_energy
-    assert len(frames_after_response_interval) == 3
-    assert all(earlier < later for earlier, later in zip(frames_after_response_interval, frames_after_response_interval[1:]))
-    assert game.logged("run_stopped")[0]["detail"] == "blacksmith timeout: fever energy still 100% after 3 attempts"
+    assert final.stop_reason is StopReason.MANUAL_STOP
+    assert next(samples, None) is None
+    assert game.points == [ENTER, FEVER, close, close]
+    assert game.clicks[3][1] - game.clicks[2][1] >= 3.0
+    closing = statuses.index(OverlayActivityStatus.BLACKSMITH_CLOSING_ERROR)
+    assert OverlayActivityStatus.RECONNECTING in statuses[:closing]
+    assert statuses[closing + 1] is OverlayActivityStatus.BLACKSMITH_WAITING
+    assert [event["action"] for event in game.logged("click_retry")] == ["blacksmith_close_progress"]
+
+
+@pytest.mark.parametrize("counts", [
+    [1, 1, 1], [41, 1, 1, 1], [1, 1, None, 1, 1, 1], [1, 1, 40, 1, 1, 1],
+], ids=["already-confirmed", "one-more", "unreadable", "at-threshold"])
+def test_sale_counts_continue_across_upgrade_return(counts):
+    game = Game([
+        (ENTER, activity(count=40)), (OPEN_STORAGE, STORAGE), (SELL, UPGRADE),
+        (CLOSE_UPGRADE, activity()),
+    ], stop_on="blacksmith_sale_confirmed")
+    read_scene = game.read_scene
+    samples = iter(counts)
+
+    def after_upgrade(frame):
+        if game.points[-1:] == [CLOSE_UPGRADE]:
+            return activity(count=next(samples))
+        return read_scene(frame)
+
+    game.read_scene = after_upgrade
+    final, _ = game.run()
+
+    assert final.stop_reason is StopReason.MANUAL_STOP
+    assert list(samples) == []
+    assert game.points == [ENTER, OPEN_STORAGE, SELL, CLOSE_UPGRADE]
+    assert len(game.logged("blacksmith_sale_confirmed")) == 1
+
+
+@pytest.mark.parametrize("before_reset", [
+    [(ENTER, activity(fever=True)), (FEVER, DATE)],
+    [(ENTER, activity(count=40)), (OPEN_STORAGE, DATE)],
+    [(ENTER, activity(arrow=True)), (OPEN_SKILLS, skill_panel(arrow=True)), (SUBMIT_SKILL, DATE)],
+    [(ENTER, activity(challenge=True)), (CHALLENGE.open_click, PROMPT),
+     (CHALLENGE.start_click, SUCCESS), (CHALLENGE.confirm_click, DATE)],
+], ids=["activity", "storage", "skills", "returned-from-challenge"])
+def test_date_change_signs_in_and_reenters_from_the_new_home_position(before_reset):
+    steps = before_reset + [
+        (DATE.control.anchor, SIGN_IN), (SIGN_IN.control.anchor, HOME),
+        (HOME.control.anchor, activity(count=40)), (OPEN_STORAGE, STORAGE), (SELL, activity()),
+    ]
+    game = Game(steps, stop_on="blacksmith_sale_confirmed")
+    final, statuses = game.run(skills=SKILLS)
+
+    assert final.stop_reason is StopReason.MANUAL_STOP
+    assert game.points == [point for point, _ in steps]
+    reset = statuses.index(OverlayActivityStatus.BLACKSMITH_DAILY_RESET)
+    assert statuses[reset + 1] is OverlayActivityStatus.BLACKSMITH_ENTERING
+    assert len(game.logged("daily_reset_completed")) == 1
+    assert not game.logged("click_retry")
 
 
 def test_storage_and_upgrade_each_retry_a_missed_click_before_selling():

@@ -3,6 +3,7 @@ import shutil
 
 import pytest
 
+from e7auto.configuration.daily_reset import DAILY_RESET_KEYS
 from e7auto.configuration.loader import load_config
 from e7auto.configuration.models import ConfigError
 from e7auto.configuration.schema import COMMON_TEMPLATE_KEYS
@@ -31,7 +32,7 @@ def test_blacksmith_loads_its_own_and_only_required_shared_assets(installation):
     shop.mkdir()
     (shop / "manifest.json").write_text("invalid", encoding="utf-8")
     config = with_blacksmith_config(load_config(config_path, template_profile="blacksmith"))
-    assert set(config.template_paths) == COMMON_TEMPLATE_KEYS | {
+    assert set(config.template_paths) == COMMON_TEMPLATE_KEYS | DAILY_RESET_KEYS | {
         TEMPLATE_PREFIX + key for key in SCENE_KEYS.union(SKILL_TEMPLATES.values(), CHALLENGE_TEMPLATES.values())
     }
     assert config.fever_retry_ms == 3000
@@ -43,6 +44,8 @@ def test_blacksmith_loads_its_own_and_only_required_shared_assets(installation):
     assert config.skills.submit_interval_ms == 1500
     assert config.storage_count.sell_at == 40
     templates = TemplateRepository(config)
+    assert templates.get("blacksmith:progress_changed").image.size
+    assert templates.get("date_change_close").image.size
     assert "blacksmith:storage_full" not in config.template_paths
     assert "blacksmith:skill_upgrade_entry" not in config.template_paths
     assert templates.get("blacksmith:skill_upgrade_arrow").image.size
@@ -50,6 +53,7 @@ def test_blacksmith_loads_its_own_and_only_required_shared_assets(installation):
 
 
 @pytest.mark.parametrize("path", [
+    "blacksmith/progress_changed.png", "common/daily_reset/date_change_close.png",
     "blacksmith/sell_all.png", "common/network/network_retry.png",
     "common/navigation/navigation_menu.png",
     "common/digits/sky_stone_digit_0.png",

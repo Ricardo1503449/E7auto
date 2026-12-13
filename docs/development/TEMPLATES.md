@@ -22,7 +22,8 @@ tests/fixtures/       # 可移植的离线回归样本
 ```
 
 - 新功能必须建立 `assets/templates/<feature>/`，使用稳定、表意的小写英文目录名。不得把新功能图片直接放在模板根目录或已有功能目录里。
-- 铁匠之路按所需键从 `blacksmith` 功能清单加载模板，并为每处识别配置独立的 ROI、颜色及结构门槛。共享依赖包括启动导航、网络恢复和 `common/digits` 的十个数字字形。保管箱件数直接从 `blacksmith.storage_count` 配置的 ROI 读取，支持深色和橙红色数字，斜杠按几何形状分割。保管箱和升级画面都有「轻触后关闭」，只有同帧命中升级标题和关闭提示才识别为可关闭的升级弹窗。「升级」面板标题优先于仍可见的活动标题。打开技能面板的补点依据是连续三帧正常活动页。
+- 铁匠之路按所需键从 `blacksmith` 功能清单加载模板，并为每处识别配置独立的 ROI、颜色及结构门槛。共享依赖包括启动导航、网络恢复、跨日恢复和 `common/digits` 的十个数字字形。保管箱件数直接从 `blacksmith.storage_count` 配置的 ROI 读取，支持深色和橙红色数字，斜杠按几何形状分割。保管箱和升级画面都有「轻触后关闭」，只有同帧命中升级标题和关闭提示才识别为可关闭的升级弹窗。「升级」面板标题优先于仍可见的活动标题。打开技能面板的补点依据是连续三帧正常活动页。
+- 铁匠之路的 `progress_changed` 只识别活动页报错弹窗的 `artina_save.artina_progress_changed` 正文，搜索范围为 `[825, 545, 672, 90]`，颜色和结构门槛为 0.90 和 0.80。关闭文字复用 `common/daily_reset` 的 `date_change_close` 及其识别配置。报错弹窗和日期变更弹窗分别以正文和标题区分，不能单凭“点击关闭”选择处理流程。
 - 活动入口和技能卡共用 `skill_upgrade_arrow`。面板以 `card_arrow.roi` 和 `submit_click` 为第一张卡的识别范围和点击点，按 `card_spacing_px` 向右平移，同帧从左到右查找 `cards_per_view` 张卡。命中后保留箭头的匹配框，点击锚点取该卡的升级按钮中心。每次进入面板最多从 `drag_start` 左滑一次，基准距离为 5 × 408 = 2040 像素。
 - 只有实际被两个及以上功能复用的模板才放入 `common/<用途>/`。单功能资源保留在该功能目录，确认发生复用后再提取；不要复制相同共享图片到多个目录。
 - 2026-09-27用户明确要求日期变更整套资源提前共享：五张已审核模板直接登记到`common/daily_reset/`，不在chaos保存正式副本。其他资源继续遵循上一条；该例外不代表所有共享目录资源都应由所有功能加载。
@@ -101,7 +102,7 @@ tests/fixtures/       # 可移植的离线回归样本
 - 卡厄思阵容资源按 `COMMON_SCENES ∪ lineup.scenes ∪ 当前目标大厅阶段场景` 计算；每队在 `lineups.py` 显式声明专用场景，不能根据途中招募策略推断另一队资源。已知场景集合由公共场景、所有已登记阵容场景及五种大厅阶段绑定组成，未知键仍拒绝。大厅只读取当前目标的数字模板，其余大厅数字缺失或损坏不影响该目标启动；阶段列表01—05及其高亮/确认资源仍按原规则加载。`recruitment_policy` 单独控制途中招募和换人，配置仅接受对应阵容声明的策略；资源保留、缺失或加载与否不能代替策略授权。
 
 - 每个功能启动时只检查、加载它的专用模板和明确依赖的共享模板。另一功能的图片缺失或损坏不得导致本功能无法启动。
-- 当前 `load_config(..., template_profile="shop")` 加载41张商店及共享模板；`template_profile="penguin"` 先加载23张共享模板，再由 `features/penguin/configuration.py` 中的 `with_penguin_config` 校验并加入13张企鹅模板。铁匠之路同样先加载 23 张共享模板，再加载 12 张专用模板，共 35 张。
+- 当前 `load_config(..., template_profile="shop")` 加载41张商店及共享模板；`template_profile="penguin"` 先加载23张共享模板，再由 `features/penguin/configuration.py` 中的 `with_penguin_config` 校验并加入13张企鹅模板。铁匠之路先加载 23 张共享模板，再由 `with_blacksmith_config` 加载 13 张专用模板和 6 张共享跨日模板，共 42 张。
 - 配置结构仍共用 `config/internal.yaml`，企鹅仍校验共用配置结构；上述隔离针对图片依赖，不表示各功能配置已经完全拆分。
 - 新功能必须增加对应加载分支及明确的依赖集合，不得通过加载所有模板再忽略多余模板实现。同步功能启动入口和资源校验；未知功能标识应报错。
 - `config/internal.yaml` 的 `template_manifests` 登记 common、shop、penguin、chaos 和 blacksmith 五个清单的路径。各功能按需调用 `resources/manifest.py` 校验内容和摘要。运行时无需访问原始截图。

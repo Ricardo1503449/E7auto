@@ -108,35 +108,32 @@ class DailyResetHandler:
             nonlocal previous, stable
             date = self.observe(frame, 'date_change_title')
             date_close = self.observe(frame, 'date_change_close')
-            reward = self.observe(frame, 'login_reward_title')
-            reward_close = self.observe(frame, 'login_reward_close')
-            buff = self.observe(frame, 'buff_effect_title')
-            buff_close = self.observe(frame, 'buff_effect_close')
-            event, hit = None, None
+            event, hit, title = None, None, None
             if stage == 'date':
                 if date is not None and date_close is not None:
-                    event, hit = 'date', date_close
+                    event, hit, title = 'date', date_close, date
                 elif attempts['date'] and date is None and date_close is None:
                     # A confirmation button has meaning only after closing date.
                     hit = self.observe(frame, 'daily_signin_confirm')
                     if hit is not None:
                         event = 'signin'
             elif date is None and date_close is None and self.observe(frame, 'daily_signin_confirm') is None:
-                # Check both titles on this frame before choosing a close. Their
-                # shared close pixels cannot identify which popup is active.
-                # Conflicting/partial titles block background-home completion.
-                if reward is not None or buff is not None:
-                    if reward is not None and buff is None and reward_close is not None and stage != 'buff':
-                        event, hit = 'reward', reward_close
-                    elif buff is not None and reward is None and buff_close is not None:
-                        event, hit = 'buff', buff_close
-                elif reward_close is None and buff_close is None:
+                # Both dialogs use the same close template, region and thresholds.
+                # Only an unambiguous title selects the dialog and its retry budget.
+                reward = self.observe(frame, 'login_reward_title')
+                buff = self.observe(frame, 'buff_effect_title')
+                close = self.observe(frame, 'login_reward_close')
+                if close is not None:
+                    if reward is not None and buff is None and stage != 'buff':
+                        event, hit, title = 'reward', close, reward
+                    elif buff is not None and reward is None:
+                        event, hit, title = 'buff', close, buff
+                elif reward is None and buff is None:
                     hit = self.home(frame)
                     if hit is not None:
                         event = 'home'
             # Include both title and button evidence so moving/changing titles
             # cannot build stable close authorization from the button alone.
-            title = date if event == 'date' else reward if event == 'reward' else buff if event == 'buff' else None
             signature = (event, _signature(hit), _signature(title)) if hit is not None else None
             stable = stable + 1 if signature is not None and signature == previous else int(signature is not None)
             previous = signature

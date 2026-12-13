@@ -1,0 +1,60 @@
+{
+  "feature": "blacksmith",
+  "key": "progress_changed",
+  "text": "artina_save.artina_progress_changed",
+  "reference": {
+    "path": "logs/run-20261213-011449-609006-a1a512136dc6-stop.png",
+    "sha256": "ebb9a3158b3a949fc9e0675263b46ded41fc322659a0b7ced1e45fb7bcfb6959",
+    "client": [
+      0,
+      0,
+      2322,
+      1306
+    ]
+  },
+  "client_crop": [
+    858,
+    568,
+    607,
+    43
+  ],
+  "mask": "Original client pixels in [820,550,680,80]. Select the grey message using red > 30 above the dark panel, include one native edge pixel in each direction, trim outside empty alpha. No RGB edits or resampling.",
+  "candidate_sha256": "10337711b1f573bc4aa8fbacf0e7326db68b5d3d8d7089475032d28d8352b046",
+  "recognition": {
+    "roi": [
+      825,
+      545,
+      672,
+      90
+    ],
+    "threshold": 0.9,
+    "structure_threshold": 0.8
+  },
+  "validation": {
+    "record": "artifacts/tasks/blacksmith/20261213-140948-activity-popups-21eb6256/results/progress-replay.json",
+    "record_sha256": "1cdc37f1bb74f42e62b031c3ff5111a32c1d19a5c0dc26e7a77c41e8463a8e7c",
+    "checks": 32,
+    "passed": 32,
+    "basis": "Compared the message and alpha support against the original at 5x. BlacksmithVision.scene and the progress close action checked against the source and independent stop frame, date popup and five other real blacksmith views. Each original client plus 1920x1080, 1536x864 and 1152x648 offline resizes. No live scaled captures.",
+    "independent_positive": {
+      "path": "logs/run-20261213-020237-226167-ac57f42a08a7-stop.png",
+      "sha256": "6a06a4f4689d54d3357ba18ab85b15c6ac3723aa1b083014ac17603ba923fcc3",
+      "client": [
+        0,
+        0,
+        2322,
+        1306
+      ]
+    },
+    "date_negative": {
+      "path": "logs/run-20261213-014112-073486-8d409c0c6e74-stop.png",
+      "sha256": "e30fbcb9a381e253bd2104562e8cadda6a0ae39c3ab0cf3aa6359f5386584440",
+      "client": [
+        0,
+        0,
+        2322,
+        1306
+      ]
+    }
+  }
+}

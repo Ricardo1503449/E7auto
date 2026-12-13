@@ -16,6 +16,7 @@ from e7auto.features.blacksmith.configuration import (
 )
 from e7auto.resources.templates import TemplateRepository
 from e7auto.vision.candidates import CandidateCache
+from e7auto.vision.components import ComponentMatcher
 from e7auto.vision.digits import DigitMatcher
 from e7auto.vision.frames import frame_view
 from e7auto.vision.matching import TemplateMatcher
@@ -25,6 +26,8 @@ from e7auto.vision.navigation import StartupNavigationVision
 class Page(Enum):
     UNKNOWN = auto()
     ACTIVITY = auto()
+    PROGRESS_CHANGED = auto()
+    DATE_CHANGE = auto()
     STORAGE = auto()
     LEVELUP = auto()
     SKILLS = auto()
@@ -32,6 +35,17 @@ class Page(Enum):
     CHALLENGE_RUNNING = auto()
     CHALLENGE_FAILED = auto()
     CHALLENGE_SUCCESS = auto()
+
+
+class Scan(Enum):
+    """Extra controls needed after identifying the current page."""
+
+    FULL = auto()
+    PAGE_ONLY = auto()
+    STORAGE_COUNT = auto()
+    SKILL_OPTIONS = auto()
+    SKILL_BACK = auto()
+    CHALLENGE_READY = auto()
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +67,8 @@ class BlacksmithVision:
         self._skills = config.skills
         self._challenge = config.challenge
         self._matcher = TemplateMatcher(templates, CandidateCache(config.candidate_cache_mib * 1024 * 1024))
+        self._daily = config.daily_reset.scenes
+        self._components = ComponentMatcher(templates, self._matcher, config.daily_reset.component_layouts)
         self._digits = DigitMatcher(templates, smoothing_sigma=config.digit_smoothing_sigma)
         self._navigation = StartupNavigationVision(config, self._matcher)
 
@@ -67,6 +83,18 @@ class BlacksmithVision:
 
     def control(self, frame: object, name: str) -> Observation | None:
         return self._match(frame, name, self._scenes[name])
+
+    def daily_control(self, frame: object, name: str) -> Observation | None:
+        scene = self._daily[name]
+        key = scene.template_key
+        if key in self._components.layouts:
+            hits = self._components.locate_all(
+                frame, key, scene.region, scene.threshold, scene.structure, limit=1,
+            )
+            return hits[0] if hits else None
+        return self._matcher.match(
+            frame, key, scene.region, scene.threshold, structure_threshold=scene.structure,
+        )
 
     def skill_control(self, frame: object, name: str) -> Observation | None:
         skills = self._skills
@@ -109,30 +137,14 @@ class BlacksmithVision:
         return self.control(frame, "home_entry")
 
     def entry_destination(self, frame: object) -> Observation | None:
-        scene = self.scene(frame)
-        if scene.page is Page.ACTIVITY:
+        scene = self.scene(frame, scan=Scan.PAGE_ONLY)
+        if scene.page in (Page.ACTIVITY, Page.DATE_CHANGE, Page.PROGRESS_CHANGED):
             return scene.title
         if scene.page is Page.LEVELUP:
             return scene.control
         return None
 
-    def scene(self, frame: object, confirmed_activity: Observation | None = None) -> Scene:
-        title = self.control(frame, "levelup_title")
-        if title is not None:
-            return Scene(Page.LEVELUP, title=title, control=self.control(frame, "levelup_close"))
-
-        sell = self.control(frame, "sell_all")
-        if sell is not None:
-            return Scene(Page.STORAGE, control=sell)
-
-        if self._skills is not None:
-            panel = self.skill_control(frame, "panel")
-            if panel is not None:
-                return Scene(
-                    Page.SKILLS, title=panel, control=self.control(frame, "activity_title"),
-                    skill_arrow=self.skill_control(frame, "card_arrow"),
-                )
-
+    def _challenge_scene(self, frame: object) -> Scene | None:
         # The activity title remains visible in a challenge, even after reconnecting.
         result = self.challenge_result(frame)
         if result.page is not Page.UNKNOWN:
@@ -142,15 +154,55 @@ class BlacksmithVision:
             return Scene(Page.CHALLENGE_PROMPT, control=prompt)
         if self._challenge_control(frame, "running") is not None:
             return Scene(Page.CHALLENGE_RUNNING)
+        return None
+
+    def scene(
+        self, frame: object, confirmed_activity: Observation | None = None, scan: Scan = Scan.FULL,
+    ) -> Scene:
+        title = self.control(frame, "levelup_title")
+        if title is not None:
+            return Scene(Page.LEVELUP, title=title, control=self.control(frame, "levelup_close"))
+
+        sell = self.control(frame, "sell_all")
+        panel = self.skill_control(frame, "panel") if sell is None else None
+        if sell is None and panel is None:
+            challenge = self._challenge_scene(frame)
+            if challenge is not None:
+                return challenge
+
+        # A date change can cover either panel as well as the activity.
+        date = self.daily_control(frame, "date_change_title")
+        if date is not None:
+            return Scene(Page.DATE_CHANGE, title=date)
+
+        if sell is not None:
+            return Scene(Page.STORAGE, control=sell)
+        if panel is not None:
+            back = arrow = None
+            if scan in (Scan.FULL, Scan.SKILL_OPTIONS, Scan.SKILL_BACK):
+                back = self.control(frame, "activity_title")
+            if scan in (Scan.FULL, Scan.SKILL_OPTIONS):
+                arrow = self.skill_control(frame, "card_arrow")
+            return Scene(Page.SKILLS, title=panel, control=back, skill_arrow=arrow)
+
+        # Both popups use the same close text. Only the message identifies this one.
+        message = self.control(frame, "progress_changed")
+        if message is not None:
+            close = self.daily_control(frame, "date_change_close")
+            return Scene(Page.PROGRESS_CHANGED, title=message, control=close)
 
         title = confirmed_activity or self.control(frame, "activity_title")
         if title is None or self.control(frame, "levelup_close") is not None:
             return Scene(Page.UNKNOWN)
-        storage_count = self._read_storage_count(frame)
-        skill_arrow = self.skill_control(frame, "activity_arrow")
-        fever_full = self.control(frame, "fever_full")
-        reward_ready = self.control(frame, "quest_reward_ready")
-        challenge_ready = self._challenge_control(frame, "open")
+        storage_count = skill_arrow = fever_full = reward_ready = challenge_ready = None
+        if scan in (Scan.FULL, Scan.STORAGE_COUNT):
+            storage_count = self._read_storage_count(frame)
+        if scan is Scan.FULL:
+            skill_arrow = self.skill_control(frame, "activity_arrow")
+            fever_full = self.control(frame, "fever_full")
+            reward_ready = self.control(frame, "quest_reward_ready")
+        if scan in (Scan.FULL, Scan.CHALLENGE_READY):
+            challenge_ready = self._challenge_control(frame, "open")
         if (confirmed_activity is not None and storage_count is None and skill_arrow is None
                 and fever_full is None and reward_ready is None and challenge_ready is None):
             # An entirely unrecognized view may have left the activity.

@@ -230,13 +230,13 @@ attempt and time limits. Network recovery clears temporal evidence without reset
 progress or input budgets; capture, input, active time and stop guards remain shared.
 
 `configuration/daily_reset.py` loads six common/daily_reset templates and
-their internal.yaml settings only for explicit consumers. Chaos adapts these shared
-scenes to its existing vision contract; shop, penguin and blacksmith load only their explicit common
-keys, so missing date-reset resources do not affect their startup. The five resources
-were placed in common immediately at the user's request, ahead of a second consumer.
+their internal.yaml settings only for explicit consumers. Chaos and blacksmith adapt
+these scenes to their vision contracts. Shop and penguin can still start without the
+date-reset resources.
 The buff title uses its popup-header ROI, excluding the small home-screen buff label.
-`buff_effect_close` aliases the existing login-reward close image, ROI and thresholds;
-the runtime maintains separate close signatures, attempts and deadlines for each popup.
+`buff_effect_close` aliases the existing login-reward close image, ROI and thresholds.
+The runtime matches this control once per frame after sign-in. It checks both titles and
+maintains separate close signatures, attempts and deadlines for each popup.
 Chaos calls recovery while returning from success or defeat settlement, rechecks
 before stage/start and final lobby-exit actions, and keeps counts and reentry navigation
 in its own flow. Remaining rounds reenter from confirmed home and verify the target
@@ -768,6 +768,9 @@ challenge dots and FEVER from fresh frames using that activity confirmation. It 
 of those controls is visible. A recognized interruption, a
 page-changing click or network recovery clears it. Transition and recovery frames establish
 the current page again before business inputs resume.
+Entry and return checks identify the page without scanning unrelated activity controls.
+Storage checks read the count, skill selection reads the arrows, and only opening a
+challenge needs the activity readiness dots during a transition.
 The storage counter is read as `count/capacity` from its own ROI with shared digit glyphs.
 The slash and both numbers must be readable, with a positive capacity at least as large
 as the current count. The counter decoder segments brown and orange digits in that ROI.
@@ -777,8 +780,10 @@ The source page and original control must still qualify on three consecutive fre
 The shared check compares those frames with each other, allowing a control to settle
 at a different position after the first click. Each confirmed storage dialog receives one sale submission.
 Opening or retrying storage requires three consecutive valid counts at or above 40.
-The sale keeps its original confirmation deadline through recovery and upgrade dismissal
-until three consecutive valid counts below 40 appear on the activity page.
+The sale keeps its original five-second confirmation deadline through recovery and upgrade dismissal.
+The return check also counts consecutive activity frames with fewer than 40 items.
+The sale uses the same streak, including a partial one. Leaving the activity, an unreadable
+count, a count of at least 40 or a network interruption resets that streak.
 
 The activity closes shop level-ups, claims quest rewards, sells equipment at the count threshold,
 upgrades skills, runs available level challenges, then enables FEVER. Three consecutive hits on the reward border authorize a
@@ -815,13 +820,20 @@ An unchanged failure dialog belongs to the pending click. Separate failed rounds
 no attempt limit.
 
 FEVER keeps its own count through activity interruptions and network recovery. One `100%` hit
-on a confirmed activity authorizes a click after any required response interval. Each charge
-allows three total clicks at least three seconds apart. Three consecutive frames of the
-confirmed activity without a `100%` match confirm activation and reset the count. Storage,
-skill panels, challenges, level-up dialogs and network recovery interrupt that streak. If three fresh
-activity frames still show `100%` after the last click's
-three-second response interval, the run stops on recognition timeout and leaves the game
-on its current screen. The overlay shows elapsed time and current status.
+on a confirmed activity authorizes a click after any required response interval. Retries
+continue without a count limit, at least three active seconds apart. Three consecutive
+frames of the confirmed activity without a `100%` match confirm activation and reset the
+count. Other pages, dialogs and network recovery interrupt that streak.
+
+A disconnect while activating FEVER can lead to an error dialog after reconnection.
+The error message and date-change title distinguish two dialogs that share the same close
+text. Three consecutive frames with both the error message and close text authorize a
+bounded close. The flow confirms the return to the activity. The overlay shows `关闭报错中` during
+closure and `跨日恢复中` during date recovery. A date change on the activity, in
+storage or on the skill panel interrupts the current action. The shared daily reset
+handler completes sign-in and optional rewards and buffs. The flow uses the entry
+from the confirmed home frame to reenter the activity. A challenge still waits only
+for its result and handles a deferred date change on return.
 
 ## Shared numeric recognition
 
@@ -831,7 +843,7 @@ The approved shared classifier compares Gaussian-smoothed, centered, unit-normal
 
 ## Template ownership and loading
 
-Each feature loads its own catalog and its explicit shared dependencies. The shop loads 41 images. The penguin and blacksmith flows each start with 23 shared images and add 13 and 12 controls respectively. Chaos selects additional resources by lineup and target stage. Runtime manifests stay beside the images. Source records live in `docs/calibration`. See [template ownership](../development/TEMPLATES.md).
+Each feature loads its own catalog and its explicit shared dependencies. The shop loads 41 images. Penguin and blacksmith each start with 23 shared images and add 13 feature controls. Blacksmith also loads six shared daily reset images. Chaos selects additional resources by lineup and target stage. Runtime manifests stay beside the images. Source records live in `docs/calibration`. See [template ownership](../development/TEMPLATES.md).
 
 ### Shared main-screen column and recognition configuration
 

@@ -356,6 +356,8 @@ class StatsOverlay(QWidget):
                             OverlayActivityStatus.BLACKSMITH_CLAIMING_REWARDS,
                             OverlayActivityStatus.BLACKSMITH_FEVER_STARTING,
                             OverlayActivityStatus.BLACKSMITH_FEVER_RETRY,
+                            OverlayActivityStatus.BLACKSMITH_CLOSING_ERROR,
+                            OverlayActivityStatus.BLACKSMITH_DAILY_RESET,
                             OverlayActivityStatus.BLACKSMITH_CLOSING_UPGRADE,
                             OverlayActivityStatus.BLACKSMITH_UPGRADING_SKILLS,
                             OverlayActivityStatus.BLACKSMITH_CHALLENGE_STARTING,

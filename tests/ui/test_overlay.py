@@ -92,7 +92,9 @@ def test_blacksmith_overlay_shows_only_elapsed_and_status_across_runs(qt_applica
     assert overlay._stop_button.geometry().bottom() < overlay._panel.height()
     expanded = overlay.size()
     for status in (OverlayActivityStatus.BLACKSMITH_CLOSING_UPGRADE, OverlayActivityStatus.BLACKSMITH_UPGRADING_SKILLS,
-                   OverlayActivityStatus.BLACKSMITH_CLAIMING_REWARDS, OverlayActivityStatus.BLACKSMITH_FEVER_RETRY,
+                   OverlayActivityStatus.BLACKSMITH_CLAIMING_REWARDS, OverlayActivityStatus.BLACKSMITH_FEVER_STARTING,
+                   OverlayActivityStatus.BLACKSMITH_FEVER_RETRY, OverlayActivityStatus.BLACKSMITH_CLOSING_ERROR,
+                   OverlayActivityStatus.BLACKSMITH_DAILY_RESET,
                    OverlayActivityStatus.BLACKSMITH_CHALLENGE_STARTING, OverlayActivityStatus.BLACKSMITH_CHALLENGING,
                    OverlayActivityStatus.BLACKSMITH_CHALLENGE_RETRY,
                    OverlayActivityStatus.RECONNECTING):

@@ -8,16 +8,16 @@ from e7auto.core.domain import OverlayActivityStatus as Status, RunState, StopRe
 from e7auto.core.observations import Observation
 from e7auto.core.ports import CachedGameFrame
 from e7auto.features.blacksmith.configuration import BlacksmithConfig, TEMPLATE_PREFIX
-from e7auto.features.blacksmith.vision import BlacksmithVision, Page, Scene
+from e7auto.features.blacksmith.vision import BlacksmithVision, Page, Scan, Scene
 from e7auto.runtime.action_retry import Transition, click_and_wait, observation_signature
 from e7auto.runtime.capture import RecoveryProbe
 from e7auto.runtime.context import RuntimeContext
+from e7auto.runtime.daily_reset import DailyResetHandler, DailyResetResult
 from e7auto.runtime.dependencies import AutomationDependencies
 from e7auto.runtime.snapshots import SnapshotPublisher
 from e7auto.runtime.stop_control import StopController, StopExecution
 
 
-_MAX_FEVER_ATTEMPTS = 3
 _CHALLENGE_ACTIONS = {
     Page.CHALLENGE_PROMPT: "challenge_start",
     Page.CHALLENGE_RUNNING: "challenge_running",
@@ -29,10 +29,37 @@ type Decision = tuple[str, Observation | None]
 type SceneTransition = tuple[Transition[Decision], Observation | None]
 
 
+class _ActivityPopup(Exception):
+    """Leave an interrupted panel or transition without replaying its pending click."""
+
+    def __init__(self, page: Page) -> None:
+        super().__init__(page.name)
+        self.page = page
+
+
 @dataclass(slots=True)
 class _SkillPanelState:
     swiped: bool = False
     no_arrow_since: float | None = None
+
+
+@dataclass(slots=True)
+class _PendingSale:
+    """One submission keeps its deadline and count streak across dialog closes."""
+
+    deadline: float
+    sell_at: int
+    below_threshold_frames: int = 0
+
+    def reset(self) -> None:
+        self.below_threshold_frames = 0
+
+    def observe(self, scene: Scene) -> None:
+        count = scene.storage_count
+        if scene.page is Page.ACTIVITY and count is not None and count < self.sell_at:
+            self.below_threshold_frames += 1
+        else:
+            self.reset()
 
 
 def _decision_signature(decision: Decision) -> tuple[str, tuple[str, int, int] | None]:
@@ -72,6 +99,21 @@ class BlacksmithFlow:
         runtime.prepare()
         self._status(Status.BLACKSMITH_ENTERING)
         home = runtime.wait_startup_icon("blacksmith_home_entry", vision.home_entry, minimum_stable_frames=3)
+        self._enter_activity(home)
+        runtime.transition(RunState.BLACKSMITHING)
+        while True:
+            self._status(Status.BLACKSMITH_WAITING)
+            try:
+                self._run_activity()
+            except _ActivityPopup as popup:
+                self._reset_activity()
+                if popup.page is Page.DATE_CHANGE:
+                    self._recover_date_change()
+                # Progress messages are handled by the activity loop on fresh frames.
+
+    def _enter_activity(self, home: Observation) -> None:
+        runtime = self._runtime
+        vision = runtime.deps.vision
         arrival = runtime.enter_with_retry(
             entry_name="blacksmith", main=home, main_detector=vision.home_entry,
             destination_name="blacksmith_activity", destination_detector=vision.entry_destination,
@@ -79,14 +121,38 @@ class BlacksmithFlow:
         )
         if arrival.object_id == TEMPLATE_PREFIX + "activity_title":
             self._activity_title = arrival
-        runtime.transition(RunState.BLACKSMITHING)
-        self._status(Status.BLACKSMITH_WAITING)
+
+    def _recover_date_change(self) -> None:
+        runtime = self._runtime
+        vision = runtime.deps.vision
+        self._status(Status.BLACKSMITH_DAILY_RESET)
+        home = None
+
+        def home_entry(frame: object) -> Observation | None:
+            nonlocal home
+            home = runtime.vision_call(vision.home_entry, frame)
+            return home
+
+        handler = DailyResetHandler(runtime, self._config.daily_reset, vision.daily_control, home_entry)
+        if handler.wait_for_ready(vision.entry_destination) is DailyResetResult.HOME:
+            # The shared handler has already confirmed this entry on the latest home frame.
+            assert home is not None
+            self._next_reward_click_at = None
+            self._reward_absent_seconds = 0.0
+            self._status(Status.BLACKSMITH_ENTERING)
+            self._enter_activity(home)
+
+    def _run_activity(self) -> None:
+        runtime = self._runtime
         while True:
             action, observation = self._wait(
                 "activity", self._activity_action, self._config.timing.entry_timeout_ms,
                 watch_activity=True,
             )
-            if action == "upgrade":
+            if action == "progress":
+                assert observation is not None
+                self._dismiss_progress(observation)
+            elif action == "upgrade":
                 assert observation is not None
                 self._dismiss_upgrade(observation)
             elif action == "claim_reward":
@@ -116,9 +182,20 @@ class BlacksmithFlow:
         self._activity_frames = 0
         self._last_reward_absent_at = None
 
-    def _read_scene(self, frame: object) -> Scene:
+    def _observe_scene(
+        self, frame: object, scan: Scan, confirmed_activity: Observation | None = None, *,
+        handle_progress: bool = False,
+    ) -> Scene:
         runtime = self._runtime
-        scene = runtime.vision_call(runtime.deps.vision.scene, frame, self._activity_title)
+        scene = runtime.vision_call(runtime.deps.vision.scene, frame, confirmed_activity, scan)
+        if scene.page is Page.DATE_CHANGE or (scene.page is Page.PROGRESS_CHANGED and not handle_progress):
+            if runtime.handling_network:
+                return Scene(Page.UNKNOWN)
+            raise _ActivityPopup(scene.page)
+        return scene
+
+    def _read_scene(self, frame: object, scan: Scan, *, handle_progress: bool = False) -> Scene:
+        scene = self._observe_scene(frame, scan, self._activity_title, handle_progress=handle_progress)
         if scene.page is not Page.ACTIVITY:
             self._reset_activity()
         elif self._activity_title is None:
@@ -129,14 +206,13 @@ class BlacksmithFlow:
 
     def _wait(
         self, stage: str, choose: Callable[[Scene], Decision | None], timeout_ms: int | None,
-        *, outer_deadline: float | None = None, watch_activity: bool = False,
+        *, sale: _PendingSale | None = None, watch_activity: bool = False,
         detector: Callable[[object], Scene] | None = None,
     ) -> Decision:
         runtime = self._runtime
         timeout = timeout_ms / 1000 if timeout_ms is not None else float("inf")
-        deadline = runtime.active_monotonic() + timeout
-        if outer_deadline is not None:
-            deadline = min(deadline, outer_deadline)
+        deadline = sale.deadline if sale is not None else runtime.active_monotonic() + timeout
+        scan = Scan.STORAGE_COUNT if sale is not None else Scan.FULL
         required = self._required_frames
         previous = None
         stable = 0
@@ -146,13 +222,22 @@ class BlacksmithFlow:
             nonlocal previous, stable, fever_clear_frames
             previous, stable, fever_clear_frames = None, 0, 0
             self._reset_activity()
+            if sale is not None:
+                sale.reset()
 
         def observe(frame: object) -> tuple[Decision, bool] | None:
             nonlocal previous, stable, fever_clear_frames, deadline
             if runtime.handling_network:
                 return None
-            scene = self._read_scene(frame) if detector is None else runtime.vision_call(detector, frame)
+            if detector is None:
+                scene = self._read_scene(frame, scan, handle_progress=True)
+            else:
+                scene = runtime.vision_call(detector, frame)
             activity_confirmed = self._activity_title is not None
+            if sale is not None:
+                sale.observe(scene)
+                if activity_confirmed and sale.below_threshold_frames >= required:
+                    return ("sold", scene.title), False
             if watch_activity:
                 if activity_confirmed and scene.fever_full is None:
                     fever_clear_frames += 1
@@ -175,9 +260,7 @@ class BlacksmithFlow:
             if (action == "claim_reward" and self._next_reward_click_at is not None
                     and sampled_at < self._next_reward_click_at):
                 return ("idle", scene.title), fever_confirmed
-            if action in ("skills", "challenge_running"):
-                return decision, fever_confirmed
-            if action == "fever" and self._fever_attempts < _MAX_FEVER_ATTEMPTS:
+            if action in ("skills", "challenge_running", "fever"):
                 return decision, fever_confirmed
             if stable >= required:
                 return decision, fever_confirmed
@@ -215,9 +298,14 @@ class BlacksmithFlow:
             return "upgrade", scene.control
         return None
 
+    def _dialog_action(self, scene: Scene) -> Decision | None:
+        if scene.page is Page.PROGRESS_CHANGED and scene.control is not None:
+            return "progress", scene.control
+        return self._upgrade_action(scene)
+
     def _activity_action(self, scene: Scene) -> Decision | None:
         if scene.page is not Page.ACTIVITY:
-            return self._upgrade_action(scene) or self._challenge_action(scene)
+            return self._dialog_action(scene) or self._challenge_action(scene)
         reward = self._reward_action(scene)
         if reward is not None:
             return reward
@@ -230,7 +318,6 @@ class BlacksmithFlow:
             return "challenge_open", scene.challenge_ready
         if scene.fever_full is not None:
             if self._fever_attempts and self._runtime.active_monotonic() < self._fever_retry_at:
-                # Each click gets its full response interval before another click or a timeout.
                 return None
             return "fever", scene.fever_full
         return "idle", scene.title
@@ -263,17 +350,23 @@ class BlacksmithFlow:
     def _click_scene_transition(
         self, initial: Observation, *, name: str, stage: str,
         click: Callable[[Observation], None], observe_scene: Callable[[Scene], SceneTransition],
-        outer_deadline: float | None = None,
+        scan: Scan = Scan.PAGE_ONLY, sale: _PendingSale | None = None,
         target_signature: Callable[[Observation], object] = observation_signature,
         single_success: Callable[[Decision], bool] | None = None,
+        handle_progress: bool = False,
     ) -> Decision:
         runtime = self._runtime
         self._reset_activity()
+        if sale is not None:
+            scan = Scan.STORAGE_COUNT
+            sale.reset()
         retry_target: Observation | None = None
 
         def observe(frame: object) -> Transition[Decision]:
             nonlocal retry_target
-            scene = runtime.vision_call(runtime.deps.vision.scene, frame)
+            scene = self._observe_scene(frame, scan, handle_progress=handle_progress)
+            if sale is not None:
+                sale.observe(scene)
             response, retry_target = observe_scene(scene)
             # The shared retry checks stability across fresh frames at the new location.
             if retry_target is not None and retry_target.object_id != initial.object_id:
@@ -288,19 +381,43 @@ class BlacksmithFlow:
             runtime, name=name, stage=stage, initial=initial, click=click, source=source,
             observe=observe, signature=_decision_signature, target_signature=target_signature,
             timeout_ms=self._config.timing.dialog_timeout_ms,
-            stable_frames=self._required_frames, outer_deadline=outer_deadline, single_success=single_success,
+            stable_frames=self._required_frames, single_success=single_success,
+            outer_deadline=sale.deadline if sale is not None else None,
+            reset_observation=sale.reset if sale is not None else None,
         )
         if decision[0] == "activity":
             self._activity_title = decision[1]
         return decision
 
+    def _dismiss_progress(self, close: Observation, *, sale: _PendingSale | None = None) -> None:
+        self._status(Status.BLACKSMITH_CLOSING_ERROR)
+
+        def after_close(scene: Scene) -> SceneTransition:
+            if scene.page is Page.ACTIVITY:
+                return Transition(("activity", scene.title)), None
+            if scene.page is Page.PROGRESS_CHANGED:
+                return Transition(), scene.control
+            if scene.page is Page.LEVELUP:
+                return Transition(self._upgrade_action(scene), responded=True), None
+            return Transition(blocked=True), None
+
+        action, target = self._click_scene_transition(
+            close, name="blacksmith_close_progress", stage="return after error dialog",
+            click=lambda target: self._runtime.click("blacksmith_close_progress", target.anchor),
+            observe_scene=after_close, handle_progress=True, sale=sale,
+        )
+        self._status(Status.BLACKSMITH_SELLING if sale is not None else Status.BLACKSMITH_WAITING)
+        if action == "upgrade":
+            assert target is not None
+            self._dismiss_upgrade(target, sale=sale)
+
     def _dismiss_upgrade(
-        self, close: Observation, *, return_panel: Page | None = None, outer_deadline: float | None = None,
+        self, close: Observation, *, return_panel: Page | None = None, sale: _PendingSale | None = None,
     ) -> Decision:
         runtime = self._runtime
         previous_status = runtime.publisher.snapshot.overlay_status
         self._status(Status.BLACKSMITH_CLOSING_UPGRADE)
-        if outer_deadline is not None and runtime.active_monotonic() >= outer_deadline:
+        if sale is not None and runtime.active_monotonic() >= sale.deadline:
             raise StopExecution(StopReason.RECOGNITION_TIMEOUT, "blacksmith timeout: sale result")
 
         def after_close(scene: Scene) -> SceneTransition:
@@ -318,7 +435,7 @@ class BlacksmithFlow:
         result = self._click_scene_transition(
             close, name="blacksmith_dismiss_levelup", stage="return after upgrade",
             click=lambda target: runtime.click("blacksmith_dismiss_levelup", target.anchor),
-            observe_scene=after_close, outer_deadline=outer_deadline,
+            observe_scene=after_close, sale=sale,
         )
         self._status(previous_status)
         return result
@@ -339,7 +456,7 @@ class BlacksmithFlow:
         action, target = self._click_scene_transition(
             source, name="blacksmith_open_storage", stage="storage dialog",
             click=lambda _target: runtime.click("blacksmith_open_storage", self._config.storage_click),
-            observe_scene=storage_or_upgrade, target_signature=lambda _: Page.ACTIVITY,
+            observe_scene=storage_or_upgrade, scan=Scan.STORAGE_COUNT, target_signature=lambda _: Page.ACTIVITY,
         )
         if action == "upgrade":
             assert target is not None
@@ -349,21 +466,18 @@ class BlacksmithFlow:
         assert target is not None
         runtime.click("blacksmith_sell_all", target.anchor)
 
-        def sale_result(scene: Scene) -> Decision | None:
-            if (scene.page is Page.ACTIVITY and scene.storage_count is not None
-                    and scene.storage_count < self._config.storage_count.sell_at):
-                return "sold", scene.title
-            return self._upgrade_action(scene)
-
         timeout = self._config.timing.purchase_result_timeout_ms
-        deadline = runtime.active_monotonic() + timeout / 1000
-        while True:
-            action, target = self._wait("sale result", sale_result, timeout, outer_deadline=deadline)
+        sale = _PendingSale(runtime.active_monotonic() + timeout / 1000, self._config.storage_count.sell_at)
+        while sale.below_threshold_frames < self._required_frames:
+            action, target = self._wait("sale result", self._dialog_action, timeout, sale=sale)
             if action == "sold":
-                runtime.deps.logger.event("blacksmith_sale_confirmed")
-                return
+                break
             assert target is not None
-            self._dismiss_upgrade(target, return_panel=Page.STORAGE, outer_deadline=deadline)
+            if action == "progress":
+                self._dismiss_progress(target, sale=sale)
+            else:
+                self._dismiss_upgrade(target, return_panel=Page.STORAGE, sale=sale)
+        runtime.deps.logger.event("blacksmith_sale_confirmed")
 
     def _upgrade_skills(self, activity_title: Observation) -> None:
         settings = self._config.skills
@@ -415,6 +529,8 @@ class BlacksmithFlow:
 
         def on_panel(frame: object) -> bool:
             nonlocal arrow
+            if runtime.vision_call(runtime.deps.vision.daily_control, frame, "date_change_title") is not None:
+                raise _ActivityPopup(Page.DATE_CHANGE)
             if runtime.vision_call(detect, frame, "panel") is None:
                 return False
             if not panel.swiped:
@@ -454,7 +570,7 @@ class BlacksmithFlow:
         return self._click_scene_transition(
             back, name="blacksmith_leave_skills", stage="return from skill panel",
             click=lambda _: runtime.click("blacksmith_leave_skills", settings.back_click),
-            observe_scene=after_close,
+            observe_scene=after_close, scan=Scan.SKILL_BACK,
         )
 
     def _wait_skill_action(self, panel: _SkillPanelState) -> Decision:
@@ -476,7 +592,7 @@ class BlacksmithFlow:
             nonlocal upgrade_frames
             if runtime.handling_network:
                 return None
-            scene = self._read_scene(frame)
+            scene = self._read_scene(frame, Scan.SKILL_OPTIONS)
             upgrade = self._upgrade_action(scene)
             upgrade_frames = upgrade_frames + 1 if upgrade is not None else 0
             if scene.page is not Page.SKILLS:
@@ -558,6 +674,7 @@ class BlacksmithFlow:
                 target, name=name, stage=action,
                 click=lambda _: runtime.click(name, clicks[action]),
                 observe_scene=lambda scene: self._after_challenge_click(action, scene),
+                scan=Scan.CHALLENGE_READY if action == "challenge_open" else Scan.PAGE_ONLY,
                 single_success=lambda decision: decision[0] == "challenge_running",
             )
         self._status(Status.BLACKSMITH_WAITING)
@@ -585,11 +702,6 @@ class BlacksmithFlow:
 
     def _activate_fever(self, target: Observation) -> None:
         runtime = self._runtime
-        if self._fever_attempts == _MAX_FEVER_ATTEMPTS:
-            raise StopExecution(
-                StopReason.RECOGNITION_TIMEOUT,
-                f"blacksmith timeout: fever energy still 100% after {self._fever_attempts} attempts",
-            )
         retry = self._fever_attempts > 0
         self._status(Status.BLACKSMITH_FEVER_RETRY if retry else Status.BLACKSMITH_FEVER_STARTING)
         attempt = self._fever_attempts + 1

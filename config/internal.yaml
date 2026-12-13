@@ -214,6 +214,10 @@ blacksmith:
       roi: [30, 16, 488, 85]
       threshold: 0.85
       structure_threshold: 0.80
+    progress_changed:
+      roi: [825, 545, 672, 90]
+      threshold: 0.90
+      structure_threshold: 0.80
     quest_reward_ready:
       roi: [1759, 105, 533, 243]
       threshold: 0.985
