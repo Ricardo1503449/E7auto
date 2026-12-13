@@ -28,6 +28,7 @@
 - [更新清单与安装包分发](development/UPDATE_DELIVERY.md)
 - [更新分发验证](validation/common/UPDATE_DELIVERY_VALIDATION.md)
 
+- [v1.6.2 工作区审查与版本验证](releases/v1.6.2/VALIDATION.md)（铁匠之路活跃统计）
 - [v1.6.1 工作区审查与版本验证](releases/v1.6.1/VALIDATION.md)（铁匠之路重连与跨日恢复、出售确认、任务结束状态）
 - [v1.6.0 工作区审查与版本验证](releases/v1.6.0/VALIDATION.md)（铁匠之路与列表拖动）
 - [v1.5.9 工作区审查与版本验证](releases/v1.5.9/VALIDATION.md)（后台更新、商店扫描、网络识别及统计轮询）
