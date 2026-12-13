@@ -70,7 +70,8 @@ async function insertReport(db, value) {
   return json({ accepted: true, run_id: value.run_id }, insertion.meta.changes ? 201 : 200);
 }
 
-const featureNames = ['shop','penguin','chaos'];
+// The order defines the stored bits in usage_days, shared with the client.
+const featureNames = ['shop','penguin','chaos','blacksmith'];
 export function activityDay(now = Date.now()) {
   return new Date(now+8*60*60*1000).toISOString().slice(0,10);
 }
@@ -83,7 +84,7 @@ export function validateUsage(value, today = activityDay()) {
   if (typeof value.installation_id !== 'string' || !/^[a-f0-9]{32}$/.test(value.installation_id)
       || typeof value.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value.date)
       || typeof value.version !== 'string' || !/^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/.test(value.version)
-      || !Array.isArray(value.features) || value.features.length > 3
+      || !Array.isArray(value.features) || value.features.length > featureNames.length
       || new Set(value.features).size !== value.features.length
       || !value.features.every(name => featureNames.includes(name))) throw new HttpError(422,'invalid_usage');
   const timestamp = Date.parse(value.date+'T00:00:00Z');

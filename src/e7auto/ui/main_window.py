@@ -435,7 +435,7 @@ class MainWindow(QMainWindow):
     @Slot(object)
     def _on_snapshot(self, snapshot: RuntimeSnapshot) -> None:
         if not snapshot.is_final and snapshot.state not in {RunState.IDLE, RunState.PREPARING, RunState.STOPPED}:
-            feature = {'shop_refresh': 'shop', 'penguin_exchange': 'penguin', 'blacksmith': None}.get(
+            feature = {'shop_refresh': 'shop', 'penguin_exchange': 'penguin'}.get(
                 snapshot.feature_id, snapshot.feature_id,
             )
             self._reporting_controller.feature_running(feature)

@@ -41,6 +41,8 @@ before(async () => {
   const usage=await readFile(resolve(source,'migrations/0002_usage_days.sql'),'utf8');
   await db.batch(usage.split(';').map(value=>value.trim()).filter(Boolean).map(value=>db.prepare(value)));
   await migrateInstallations();
+  const blacksmith = await readFile(resolve(source,'migrations/0004_blacksmith_usage.sql'),'utf8');
+  await db.batch(blacksmith.replace(/^--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean).map(s=>db.prepare(s)));
 });
 beforeEach(async () => {
   await db.batch([db.prepare('DELETE FROM usage_days'),db.prepare('DELETE FROM usage_installations'),db.prepare('DELETE FROM runs'),db.prepare(
@@ -156,6 +158,19 @@ test('daily usage merges duplicates and feature flags without version rollback o
   assert.equal(result[0].version_patch,2);
   assert.equal((await db.prepare('SELECT COUNT(*) AS count FROM usage_installations').first()).count,1);
   assert.equal((await stats()).pools.transfer.skystone_spent,0);
+});
+
+test('blacksmith alone and all four features survive older same-day reports',async()=>{
+  const report=usage({version:'1.6.2',features:['blacksmith']});
+  assert.equal((await sendUsage(report)).status,200);
+  const row=()=>db.prepare('SELECT features,version_minor FROM usage_days WHERE installation_id=? AND day=?')
+    .bind(report.installation_id,report.date).first();
+  assert.deepEqual(await row(),{features:8,version_minor:6});
+  const all={...report,features:['blacksmith','chaos','penguin','shop']};
+  assert.equal((await sendUsage(all)).status,200);
+  assert.equal((await sendUsage(usage({features:['shop']}))).status,200);
+  assert.deepEqual(await row(),{features:15,version_minor:6});
+  assert.equal((await db.prepare('SELECT COUNT(*) AS count FROM usage_installations').first()).count,1);
 });
 
 test('usage refuses unknown fields invalid identities future dates and foreign features',async()=>{

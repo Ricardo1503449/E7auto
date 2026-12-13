@@ -66,6 +66,12 @@ def test_identity_survives_restart_and_daily_changes_merge_without_downgrading(t
     resumed.acknowledge(latest)
     resumed.record(now, '1.5.2', 'shop')
     assert resumed.next_due(now) is None
+    resumed.record(now, '1.6.2', 'blacksmith')
+    upgraded = UsageQueue(path).next_due(now)
+    assert upgraded.report.installation_id == pending.report.installation_id
+    assert upgraded.report.features == ('shop', 'penguin', 'blacksmith')
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute('SELECT features FROM days').fetchone() == (11,)
 
 
 def test_inflight_ack_and_failure_do_not_discard_newer_daily_features(tmp_path):

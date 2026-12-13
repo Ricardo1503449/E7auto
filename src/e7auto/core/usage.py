@@ -5,7 +5,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 import re
 
-FEATURES = ('shop', 'penguin', 'chaos')
+# Stored bit positions are shared with the reporting service. Append new features.
+FEATURES = ('shop', 'penguin', 'chaos', 'blacksmith')
 BEIJING = timezone(timedelta(hours=8))
 
 

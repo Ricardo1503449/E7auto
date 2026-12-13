@@ -88,12 +88,15 @@ def test_only_actual_feature_snapshots_count_and_preparation_does_not(tmp_path, 
         window._on_snapshot(initial)
         pending = controller.usage_queue.next_due(10**12)
         assert pending.report.features == ()
+        blacksmith = RuntimeSnapshot.blacksmith_run('test')
+        window._on_snapshot(replace(blacksmith, state=RunState.BLACKSMITHING))
+        assert controller.usage_queue.next_due(10**12).report.features == ('blacksmith',)
         window._on_snapshot(replace(initial,state=RunState.ENTERING_STORE))
         penguin = RuntimeSnapshot.penguins('test',1)
         window._on_snapshot(replace(penguin,state=RunState.ENTERING_SANCTUARY))
         chaos = RuntimeSnapshot.chaos_run('test',1)
         window._on_snapshot(replace(chaos,state=RunState.EXPLORING_CHAOS))
-        assert controller.usage_queue.next_due(10**12).report.features == ('shop','penguin','chaos')
+        assert controller.usage_queue.next_due(10**12).report.features == ('shop','penguin','chaos','blacksmith')
     finally:
         window.close()
 
