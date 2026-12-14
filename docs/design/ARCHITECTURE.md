@@ -785,7 +785,9 @@ The source page and original control must still qualify on three consecutive fre
 The shared check compares those frames with each other, allowing a control to settle
 at a different position after the first click. Each confirmed storage dialog receives one sale submission.
 Opening or retrying storage requires three consecutive valid counts at or above 40.
-The sale keeps its original five-second confirmation deadline through recovery and upgrade dismissal.
+After submission, `blacksmith.sale_result_timeout_ms` allows ten seconds of active time
+for confirmation, independent of the purchase timeout. Dismissing an upgrade or progress
+dialog shares the remaining budget. Network recovery pauses the clock without restarting it.
 The return check also counts consecutive activity frames with fewer than 40 items.
 The sale uses the same streak, including a partial one. Leaving the activity, an unreadable
 count, a count of at least 40 or a network interruption resets that streak.

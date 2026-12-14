@@ -466,7 +466,7 @@ class BlacksmithFlow:
         assert target is not None
         runtime.click("blacksmith_sell_all", target.anchor)
 
-        timeout = self._config.timing.purchase_result_timeout_ms
+        timeout = self._config.sale_result_timeout_ms
         sale = _PendingSale(runtime.active_monotonic() + timeout / 1000, self._config.storage_count.sell_at)
         while sale.below_threshold_frames < self._required_frames:
             action, target = self._wait("sale result", self._dialog_action, timeout, sale=sale)

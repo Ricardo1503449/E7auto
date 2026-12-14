@@ -193,6 +193,7 @@ startup_navigation:
 
 blacksmith:
   storage_click: [1568, 1182]
+  sale_result_timeout_ms: 10000
   storage_count:
     roi: [1538, 1109, 224, 54]
     sell_at: 40

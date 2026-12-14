@@ -79,6 +79,7 @@ class BlacksmithConfig(AppConfig):
     daily_reset: DailyResetSettings
     storage_click: Point
     storage_count: StorageCountConfig
+    sale_result_timeout_ms: int
     fever_retry_ms: int
     reward_click_interval_ms: int
     reward_clear_ms: int
@@ -195,7 +196,7 @@ def with_blacksmith_config(config: AppConfig) -> BlacksmithConfig:
     baseline = config.baseline_client_size
     try:
         raw = yaml.safe_load(config.source_path.read_text(encoding="utf-8"))["blacksmith"]
-        timings = ("fever_retry_ms", "reward_click_interval_ms", "reward_clear_ms")
+        timings = ("sale_result_timeout_ms", "fever_retry_ms", "reward_click_interval_ms", "reward_clear_ms")
         required = {"scenes", "storage_click", "storage_count", "challenge", *timings}
         if not isinstance(raw, dict) or not required <= set(raw) <= required | {"skills"}:
             raise ValueError(f"expected {', '.join(sorted(required))} and optional skills")
@@ -224,5 +225,6 @@ def with_blacksmith_config(config: AppConfig) -> BlacksmithConfig:
     settings["template_paths"] = {**config.template_paths, **shared_paths, **asset_paths}
     return BlacksmithConfig(**settings, scenes=scenes, daily_reset=daily_reset,
                             storage_click=point, storage_count=storage_count,
+                            sale_result_timeout_ms=raw["sale_result_timeout_ms"],
                             fever_retry_ms=raw["fever_retry_ms"], skills=skills, challenge=challenge,
                             reward_click_interval_ms=raw["reward_click_interval_ms"], reward_clear_ms=raw["reward_clear_ms"])

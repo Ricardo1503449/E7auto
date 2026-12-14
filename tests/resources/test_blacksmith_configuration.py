@@ -43,6 +43,8 @@ def test_blacksmith_loads_its_own_and_only_required_shared_assets(installation):
     assert config.skills.swipe_after_ms == 1000
     assert config.skills.submit_interval_ms == 1500
     assert config.storage_count.sell_at == 40
+    assert config.sale_result_timeout_ms == 10000
+    assert config.timing.purchase_result_timeout_ms == 5000
     templates = TemplateRepository(config)
     assert templates.get("blacksmith:progress_changed").image.size
     assert templates.get("date_change_close").image.size

@@ -154,11 +154,11 @@ class Game:
         if point == SELL and self.network_after_sale:
             self.loading_samples = 5
 
-    def run(self, *, skills=None):
+    def run(self, *, skills=None, sale_result_timeout_ms=10000):
         base = make_config(stable_frames=3)
         base = replace(base, timing=replace(
             base.timing, poll_interval_ms=100, entry_timeout_ms=2000,
-            dialog_timeout_ms=2000, purchase_result_timeout_ms=2000,
+            dialog_timeout_ms=2000, purchase_result_timeout_ms=5000,
         ))
         config = BlacksmithConfig(
             **{field.name: getattr(base, field.name) for field in fields(AppConfig)},
@@ -167,6 +167,7 @@ class Game:
                 digit_height=(4, 7), slash_height=(7, 9), digit_confidence=0.88, digit_margin=0.10,
             ),
             scenes={}, storage_click=OPEN_STORAGE, fever_retry_ms=3000, skills=skills,
+            sale_result_timeout_ms=sale_result_timeout_ms,
             challenge=CHALLENGE, daily_reset=DAILY_RESET,
             reward_click_interval_ms=1500, reward_clear_ms=5000,
         )
@@ -697,6 +698,27 @@ def test_dialog_retry_requires_original_target_and_no_observed_response(original
     assert transition["elapsed_ms"] == pytest.approx(6000)
 
 
+@pytest.mark.parametrize(("seconds_per_frame", "confirmed"), [(3.2, True), (3.3, False)])
+def test_sale_checks_its_own_deadline_after_processing_the_third_frame(seconds_per_frame, confirmed):
+    game = Game([
+        (ENTER, activity(count=40)), (OPEN_STORAGE, STORAGE), (SELL, activity()),
+    ], stop_on="blacksmith_sale_confirmed")
+    read_scene = game.read_scene
+
+    def slow_result(frame):
+        if game.points[-1:] == [SELL]:
+            game.clock.sleep(seconds_per_frame)
+        return read_scene(frame)
+
+    game.read_scene = slow_result
+    final, _ = game.run()
+
+    # Two polling intervals put the final result at 9.8 or 10.1 seconds.
+    assert game.points == [ENTER, OPEN_STORAGE, SELL]
+    assert bool(game.logged("blacksmith_sale_confirmed")) is confirmed
+    assert final.stop_reason is (StopReason.MANUAL_STOP if confirmed else StopReason.RECOGNITION_TIMEOUT)
+
+
 def test_sale_upgrade_respects_pending_sale_deadline_after_reconnecting():
     game = Game([
         (ENTER, activity(count=40)),
@@ -717,8 +739,7 @@ def test_sale_upgrade_respects_pending_sale_deadline_after_reconnecting():
         return read_scene(frame)
 
     game.read_scene = upgrade_after_recovery
-
-    final, statuses = game.run()
+    final, statuses = game.run(sale_result_timeout_ms=2000)
 
     assert final.stop_reason is StopReason.RECOGNITION_TIMEOUT
     assert game.points == [ENTER, OPEN_STORAGE, SELL, CLOSE_UPGRADE]
