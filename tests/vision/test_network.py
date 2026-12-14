@@ -139,3 +139,23 @@ def test_crystal_observation_is_equal_for_cold_and_warm_cache(network_resources,
     cleared = service.observe(view)
     assert cold.loading is not None
     assert cold == warm == cleared
+
+
+def test_crystal_batch_preserves_the_first_passing_later_phase(network_resources):
+    config, repository, samples = network_resources
+    full = np.zeros((1306, 2322, 3), np.uint8)
+    full[533:880, 900:1440] = samples["loading"]
+    size = Size(1536, 864)
+    frame = FrameView(
+        cv2.resize(full, (size.width, size.height), interpolation=cv2.INTER_AREA),
+        CoordinateTransform(config.baseline_client_size, size),
+    ).crop(Rect(900, 533, 540, 347))
+    target = config.network.loading
+    key = target.templates[2]
+    # The first phase on this real sample scores 0.639 for structure. A tighter
+    # test-only gate makes a later phase decisive even within the same window.
+    reference = TemplateMatcher(repository)
+    expected = reference.match(frame, key, target.region, target.color, structure_threshold=0.65)
+    assert expected is not None and expected.candidate_id[-2:] != (0, 0)
+    matcher = create_network_service(config, repository, "blacksmith").detector.matcher
+    assert matcher.match(frame, key, target.region, target.color, structure_threshold=0.65) == expected

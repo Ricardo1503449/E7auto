@@ -31,7 +31,8 @@ def create_network_service(config, templates, feature_id):
         raise ValueError(f"Unknown feature: {feature_id}")
     if config.network is None:
         raise ValueError("Production sessions require shared network configuration")
-    matcher = TemplateMatcher(templates, CandidateCache(config.candidate_cache_mib * 1024 * 1024))
+    matcher = TemplateMatcher(templates, CandidateCache(config.candidate_cache_mib * 1024 * 1024),
+                              batch_keys=config.network.loading.templates)
     detector = NetworkVision(config.network, matcher,
                             baseline_size=config.baseline_client_size,
                             scaled_text_search="locate_all" if feature_id == "chaos" else "match")

@@ -191,7 +191,10 @@ gates and fixed retry click are unchanged; baseline Chaos text anchors now come
 directly from `match`, without the old scene adapter's center rounding.
 
 Eight approved original-pixel crystal poses map to one loading identity at 0.90
-color / 0.60 structure, in the configured central ROI. Normal captures and drag
+color / 0.60 structure, in the configured central ROI. Only scaled crystal
+searches use [batched screening](NATIVE_MATCHING.md#非基准尺寸候选和证据).
+The original scorer checks surviving windows in phase and proposal order.
+Normal captures and drag
 checks search for the crystal and connection error text. Either signal pauses the
 business clock and shows RECONNECTING. Drags release before recovery can click.
 Recovery checks the retry text on every fresh frame, including while it is the

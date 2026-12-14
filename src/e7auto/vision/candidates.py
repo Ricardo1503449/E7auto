@@ -11,6 +11,8 @@ import weakref
 import cv2
 import numpy as np
 
+from e7auto.vision.batch_scoring import BatchScoreData
+
 
 def sampling_phases(scale):
     if scale == (1.,1.):
@@ -160,7 +162,7 @@ class CandidateCache:
                 self._geometry = transform
 
     def preprocessing(self, factory, reserved_bytes):
-        """Account for live native geometry arrays owned by a temporal detector."""
+        """Reserve temporary memory and account for the owner's retained arrays."""
         with self._lock:
             self._reserve(reserved_bytes)
             owner=factory()
@@ -280,6 +282,24 @@ class CandidateCache:
             self.live_bytes+=result.nbytes
             weakref.finalize(result,self._release,result.nbytes)
             self._items[key]=result
+            return result
+
+    def batch_score_data(self, candidates):
+        key = ("batch-scores", tuple(candidate.cache_key for candidate in candidates))
+        with self._lock:
+            if key in self._items:
+                self.hits += 1
+                self._items.move_to_end(key)
+                return self._items[key]
+            # Only the union of covered pixels needs channel and moment arrays.
+            self._reserve(candidates[0].mask.nbytes)
+            coverage = np.zeros(candidates[0].mask.size, np.float32)
+            for candidate in candidates:
+                coverage += candidate.mask.ravel()
+            # Include temporary channel arrays, sorted indices and the retained moments.
+            reserve = coverage.nbytes + int(np.count_nonzero(coverage)) * (112 * len(candidates) + 48) + 65536
+            result = self.preprocessing(lambda: BatchScoreData(candidates, coverage), reserve)
+            self._items[key] = result
             return result
 
     def part(self, parent, rect):

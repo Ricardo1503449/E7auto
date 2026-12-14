@@ -7,6 +7,7 @@ from e7auto.vision.frames import FrameView, frame_view
 from e7auto.vision.candidates import CandidateCache, sampling_phases, ScoreData
 from e7auto.core.observations import Observation, MatchGeometry
 from e7auto.vision.baseline import BaselineMatcher
+from e7auto.vision.batch_scoring import filter_windows
 
 
 class _PreparedRegion:
@@ -59,8 +60,9 @@ class SearchPreparation:
 
 class TemplateMatcher:
     """Match scaled immutable templates directly against captured client pixels."""
-    def __init__(self, templates, cache=None, *, structure_thresholds=None):
+    def __init__(self, templates, cache=None, *, structure_thresholds=None, batch_keys=()):
         self._templates = templates
+        self._batch_keys = frozenset(batch_keys)
         self.structure_thresholds = dict(structure_thresholds or {})
         self.cache = cache if cache is not None else CandidateCache()
         self.baseline = BaselineMatcher(templates, self.cache)
@@ -267,17 +269,28 @@ class TemplateMatcher:
             cx,cy=point[0]+origin[0]+content_width/2,point[1]+origin[1]+content_height/2
             return any(abs(cx-hit.anchor.x)+2<min(content_width,hit.bounds.width)*.5 and
                        abs(cy-hit.anchor.y)+2<min(content_height,hit.bounds.height)*.5 for hit in hits)
-        for candidate in self.candidates(frame,key):
+        def search_windows():
+            for candidate in self.candidates(frame, key):
+                w, h = candidate.size
+                if h > source.shape[0] or w > source.shape[1]:
+                    continue
+                regions = [(0, 0, source)] if proposals is None else []
+                if proposals is not None:
+                    for cx, cy in proposals:
+                        if limit > 1 and covered((cx, cy)):
+                            continue
+                        x = max(0, round(cx - candidate.offset[0]) - 1)
+                        y = max(0, round(cy - candidate.offset[1]) - 1)
+                        regions.append((x, y, source[y:y+h+2, x:x+w+2]))
+                yield candidate, regions
+
+        windows = search_windows()
+        if (key in self._batch_keys and proposals and limit == 1 and cancelled is None
+                and structure_threshold is not None and not view.transform.is_identity):
+            windows = filter_windows(self.cache, source, windows, first.size, threshold, structure_threshold)
+        for candidate, regions in windows:
             if cancelled is not None and cancelled.is_set():return ()
-            w,h=candidate.size
-            if h>source.shape[0] or w>source.shape[1]:continue
-            regions=[(0,0,source)] if proposals is None else []
-            if proposals is not None:
-                for cx,cy in proposals:
-                    if limit>1 and covered((cx,cy)):continue
-                    x,y=max(0,round(cx-candidate.offset[0])-1),max(0,round(cy-candidate.offset[1])-1)
-                    right,bottom=min(source.shape[1],x+w+2),min(source.shape[0],y+h+2)
-                    regions.append((x,y,source[y:bottom,x:right]))
+            w, h = candidate.size
             prepared=None
             for ox,oy,area in regions:
                 if area.shape[0]>=h and area.shape[1]>=w and (area.shape[0]-h+1)*(area.shape[1]-w+1)<=49 and prepared is None:
