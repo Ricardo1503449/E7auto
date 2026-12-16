@@ -28,6 +28,7 @@
 - [更新清单与安装包分发](development/UPDATE_DELIVERY.md)
 - [更新分发验证](validation/common/UPDATE_DELIVERY_VALIDATION.md)
 
+- [v1.6.4 工作区审查与版本验证](releases/v1.6.4/VALIDATION.md)（卡厄思精英战和首领战领取战利品后超时）
 - [v1.6.3 工作区审查与版本验证](releases/v1.6.3/VALIDATION.md)（网络加载水晶识别提速、铁匠之路出售确认时限）
 - [v1.6.2 工作区审查与版本验证](releases/v1.6.2/VALIDATION.md)（铁匠之路活跃统计）
 - [v1.6.1 工作区审查与版本验证](releases/v1.6.1/VALIDATION.md)（铁匠之路重连与跨日恢复、出售确认、任务结束状态）
