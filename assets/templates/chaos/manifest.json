@@ -615,18 +615,18 @@
     },
     "elite_claim_complete": {
       "file": "battle/elite_claim_complete.png",
-      "sha256": "33b44b434112660e856bba4ecf2ffb9f6a575ab9723cca54c39961fa67e96e27",
+      "sha256": "dd83c42e3a67cf913ebedf96719c26588d9a5f308d5eb8a172a0cd13bc80271a",
       "source": {
-        "record": "docs/calibration/registrations/chaos-elite_claim_complete-33b44b434112-51c903a1d8d8.json",
-        "record_sha256": "51c903a1d8d8f70260693c8044d8f64d899f0e67c94f01d52cc70679e74a2cfd"
+        "record": "docs/calibration/registrations/chaos-elite_claim_complete-dd83c42e3a67-a0cf2618a641.json",
+        "record_sha256": "a0cf2618a64162a001c74bcf038a51cd46c53007397ed2eceb76658a30e6fbee"
       }
     },
     "boss_claim_complete": {
       "file": "battle/boss_claim_complete.png",
-      "sha256": "6e252022631f82c392b88eac8924c22bb3205064d25245ceba1fd381f4ad7c8a",
+      "sha256": "17bdb6e1044b6709645b11f89f9c272ac6ba289ec2d4afb92c5fa254092dacec",
       "source": {
-        "record": "docs/calibration/registrations/chaos-boss_claim_complete-6e252022631f-295d45f4a59a.json",
-        "record_sha256": "295d45f4a59a86543331462c8a0efc6f002062071678419a9211cca364a75567"
+        "record": "docs/calibration/registrations/chaos-boss_claim_complete-17bdb6e1044b-64810d0c278d.json",
+        "record_sha256": "64810d0c278d5fff51b66e6941db730bdab3f1bda17ce75a2d1924b055885aff"
       }
     },
     "unclaimed_prompt": {

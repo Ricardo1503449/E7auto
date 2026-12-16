@@ -1,0 +1,465 @@
+{
+  "schema_version": 1,
+  "feature": "chaos",
+  "key": "boss_claim_complete",
+  "baseline": [
+    2322,
+    1306
+  ],
+  "original": "屏幕截图 2026-12-15 152048.png",
+  "original_sha256": "1a6c1c3c036ad4f072142e3dd69b596c01879a6f17378d5182689d632679b032",
+  "original_client_rect": [
+    57,
+    118,
+    2323,
+    1307
+  ],
+  "crop": [
+    1101,
+    949,
+    123,
+    30
+  ],
+  "sample_inputs": {
+    "elite_after": {
+      "file": "codex-clipboard-93005cf9-4d7c-4df1-894a-fdbf416798bc.png",
+      "sha256": "03c87353ce57d4d6f8cf5251b343c8bf1d45bb241169cbd11db99fd1ba2f9472",
+      "client_rect": [
+        66,
+        81,
+        2323,
+        1307
+      ],
+      "exact_duplicate_rows_removed": [
+        645
+      ],
+      "exact_duplicate_columns_removed": [
+        1160
+      ],
+      "size": [
+        2322,
+        1306
+      ]
+    },
+    "boss_after": {
+      "file": "屏幕截图 2026-12-15 152048.png",
+      "sha256": "1a6c1c3c036ad4f072142e3dd69b596c01879a6f17378d5182689d632679b032",
+      "client_rect": [
+        57,
+        118,
+        2323,
+        1307
+      ],
+      "exact_duplicate_rows_removed": [
+        655
+      ],
+      "exact_duplicate_columns_removed": [
+        1167
+      ],
+      "size": [
+        2322,
+        1306
+      ]
+    },
+    "boss_before": {
+      "file": "屏幕截图 2026-12-15 152035.png",
+      "sha256": "86703fcc0bdc03a3914cc18ae4e10674f3762feaed8e74a911869c0d6123bb26",
+      "client_rect": [
+        53,
+        112,
+        2323,
+        1306
+      ],
+      "exact_duplicate_rows_removed": [],
+      "exact_duplicate_columns_removed": [
+        1166
+      ],
+      "size": [
+        2322,
+        1306
+      ]
+    }
+  },
+  "old_template_sha256": "6e252022631f82c392b88eac8924c22bb3205064d25245ceba1fd381f4ad7c8a",
+  "candidate_sha256": "17bdb6e1044b6709645b11f89f9c272ac6ba289ec2d4afb92c5fa254092dacec",
+  "retained_pixels": 2102,
+  "text": "领取完毕",
+  "editing_basis": "先排除桌面和窗框，再仅跳过与相邻整行或整列像素完全相同的第二份副本。行列编号从客户区左上角的零开始，裁剪位置按去重后的基准客户区记录。每个保留像素均已和原图坐标逐点比对，未插值、重绘或锐化。",
+  "mask_description": "以精英战右卡原图的绿色通道分离文字。保留通道值至少为26的文字和抗锯齿像素，以及通道值至少为46的笔画上下左右各一像素原边。在首领战中卡逐字对齐后用相同轮廓排除紫色底纹。颜色全部取自首领战原图。",
+  "search_roi": [
+    880,
+    860,
+    600,
+    220
+  ],
+  "threshold": 0.9,
+  "structure_threshold": 0.8,
+  "validation": [
+    {
+      "key": "boss_claim_complete",
+      "sample": "boss_after",
+      "kind": "source_self",
+      "size": [
+        2322,
+        1306
+      ],
+      "region": [
+        880,
+        860,
+        600,
+        220
+      ],
+      "expected": true,
+      "detected": true,
+      "passed": true,
+      "color": 1.0,
+      "structure": 1.0000041723251343,
+      "location": [
+        1101,
+        949,
+        123,
+        30
+      ],
+      "candidate": [
+        123,
+        30,
+        0,
+        0
+      ],
+      "anchor_error": 0.5
+    },
+    {
+      "key": "boss_claim_complete",
+      "sample": "boss_after",
+      "kind": "raw_desktop_crop",
+      "size": [
+        2323,
+        1307
+      ],
+      "region": [
+        880,
+        860,
+        601,
+        221
+      ],
+      "expected": true,
+      "detected": true,
+      "passed": true,
+      "color": 0.9973840117454529,
+      "structure": 0.8815690279006958,
+      "location": [
+        1101,
+        950,
+        124,
+        31
+      ],
+      "candidate": [
+        127,
+        34,
+        0,
+        0
+      ],
+      "anchor_error": 0.2618683001530826
+    },
+    {
+      "key": "boss_claim_complete",
+      "sample": "boss_after",
+      "kind": "resized",
+      "size": [
+        1920,
+        1080
+      ],
+      "region": [
+        727,
+        711,
+        497,
+        183
+      ],
+      "expected": true,
+      "detected": true,
+      "passed": true,
+      "color": 0.9978889226913452,
+      "structure": 0.8658167719841003,
+      "location": [
+        910,
+        785,
+        102,
+        25
+      ],
+      "candidate": [
+        105,
+        28,
+        0,
+        0
+      ],
+      "anchor_error": 0.2403100775193252
+    },
+    {
+      "key": "boss_claim_complete",
+      "sample": "boss_after",
+      "kind": "resized",
+      "size": [
+        1536,
+        864
+      ],
+      "region": [
+        582,
+        568,
+        398,
+        147
+      ],
+      "expected": true,
+      "detected": true,
+      "passed": true,
+      "color": 0.9980384111404419,
+      "structure": 0.860814094543457,
+      "location": [
+        728,
+        628,
+        82,
+        20
+      ],
+      "candidate": [
+        85,
+        23,
+        0,
+        0
+      ],
+      "anchor_error": 0.2542113323123658
+    },
+    {
+      "key": "boss_claim_complete",
+      "sample": "boss_after",
+      "kind": "resized",
+      "size": [
+        1152,
+        648
+      ],
+      "region": [
+        436,
+        426,
+        299,
+        110
+      ],
+      "expected": true,
+      "detected": true,
+      "passed": true,
+      "color": 0.9984889626502991,
+      "structure": 0.8792997598648071,
+      "location": [
+        546,
+        471,
+        62,
+        15
+      ],
+      "candidate": [
+        65,
+        18,
+        0,
+        0
+      ],
+      "anchor_error": 0.3093415007656972
+    },
+    {
+      "key": "boss_claim_complete",
+      "sample": "boss_before",
+      "kind": "real_negative",
+      "size": [
+        2322,
+        1306
+      ],
+      "region": [
+        880,
+        860,
+        600,
+        220
+      ],
+      "expected": false,
+      "detected": false,
+      "passed": true,
+      "diagnostic": {
+        "color": 0.8529430031776428,
+        "structure": -0.0026480427477508783,
+        "phase": [
+          0.0,
+          0.0
+        ],
+        "canvas_origin": [
+          1011,
+          976
+        ]
+      }
+    },
+    {
+      "key": "boss_claim_complete",
+      "sample": "boss_before",
+      "kind": "raw_desktop_crop",
+      "size": [
+        2323,
+        1306
+      ],
+      "region": [
+        880,
+        860,
+        601,
+        220
+      ],
+      "expected": false,
+      "detected": false,
+      "passed": true,
+      "diagnostic": {
+        "color": 0.8580549955368042,
+        "structure": 0.0045401775278151035,
+        "phase": [
+          0.5,
+          0.5
+        ],
+        "canvas_origin": [
+          1010,
+          974
+        ]
+      }
+    },
+    {
+      "key": "boss_claim_complete",
+      "sample": "boss_before",
+      "kind": "resized",
+      "size": [
+        1920,
+        1080
+      ],
+      "region": [
+        727,
+        711,
+        497,
+        183
+      ],
+      "expected": false,
+      "detected": false,
+      "passed": true,
+      "diagnostic": {
+        "color": 0.8584357500076294,
+        "structure": -0.03713570162653923,
+        "phase": [
+          0.5,
+          0.5
+        ],
+        "canvas_origin": [
+          988,
+          806
+        ]
+      }
+    },
+    {
+      "key": "boss_claim_complete",
+      "sample": "boss_before",
+      "kind": "resized",
+      "size": [
+        1536,
+        864
+      ],
+      "region": [
+        582,
+        568,
+        398,
+        147
+      ],
+      "expected": false,
+      "detected": false,
+      "passed": true,
+      "diagnostic": {
+        "color": 0.8592303395271301,
+        "structure": -0.003368013771250844,
+        "phase": [
+          0.25,
+          0.75
+        ],
+        "canvas_origin": [
+          667,
+          644
+        ]
+      }
+    },
+    {
+      "key": "boss_claim_complete",
+      "sample": "boss_before",
+      "kind": "resized",
+      "size": [
+        1152,
+        648
+      ],
+      "region": [
+        436,
+        426,
+        299,
+        110
+      ],
+      "expected": false,
+      "detected": false,
+      "passed": true,
+      "diagnostic": {
+        "color": 0.8667241930961609,
+        "structure": -0.04548490419983864,
+        "phase": [
+          0.25,
+          0.5
+        ],
+        "canvas_origin": [
+          542,
+          455
+        ]
+      }
+    }
+  ],
+  "validation_revision": "3711daeca5b48448a1763a256052c3f2a7e19cab",
+  "config_sha256": "362ef7ac9c5ffd74868f1e49db8fbf6d4fdd667d628140f7a16c26bae265cce0",
+  "validation_notes": "按卡厄思正式流程调用单帧控件识别，仅在内存中指定两张候选路径。命中时记录同一位置的颜色和结构分数。未命中的诊断项另在原搜索区取最高颜色位置及其对应结构分数。原始桌面裁区与去重图来自同次截图。人工缩放使用面积插值。",
+  "limitations": [
+    "未进行游戏内连续三帧和点击验证。",
+    "首领战仅有一张真实领取后截图。原图自匹配、未去重裁区及其人工缩放均不构成独立正例。"
+  ],
+  "alignment": [
+    {
+      "span": [
+        14,
+        45
+      ],
+      "correlation": 0.8848466277122498
+    },
+    {
+      "span": [
+        45,
+        76
+      ],
+      "correlation": 0.9015393853187561
+    },
+    {
+      "span": [
+        76,
+        107
+      ],
+      "correlation": 0.8525135517120361
+    },
+    {
+      "span": [
+        107,
+        138
+      ],
+      "correlation": 0.8302275538444519
+    }
+  ],
+  "alignment_windows": {
+    "elite": [
+      1328,
+      940,
+      150,
+      47
+    ],
+    "boss": [
+      1087,
+      940,
+      150,
+      47
+    ]
+  }
+}

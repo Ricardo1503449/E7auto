@@ -1,0 +1,449 @@
+{
+  "schema_version": 1,
+  "feature": "chaos",
+  "key": "elite_claim_complete",
+  "baseline": [
+    2322,
+    1306
+  ],
+  "original": "codex-clipboard-93005cf9-4d7c-4df1-894a-fdbf416798bc.png",
+  "original_sha256": "03c87353ce57d4d6f8cf5251b343c8bf1d45bb241169cbd11db99fd1ba2f9472",
+  "original_client_rect": [
+    66,
+    81,
+    2323,
+    1307
+  ],
+  "crop": [
+    1342,
+    949,
+    123,
+    30
+  ],
+  "sample_inputs": {
+    "elite_after": {
+      "file": "codex-clipboard-93005cf9-4d7c-4df1-894a-fdbf416798bc.png",
+      "sha256": "03c87353ce57d4d6f8cf5251b343c8bf1d45bb241169cbd11db99fd1ba2f9472",
+      "client_rect": [
+        66,
+        81,
+        2323,
+        1307
+      ],
+      "exact_duplicate_rows_removed": [
+        645
+      ],
+      "exact_duplicate_columns_removed": [
+        1160
+      ],
+      "size": [
+        2322,
+        1306
+      ]
+    },
+    "elite_before": {
+      "file": "codex-clipboard-998384f2-fa2a-40a3-8a68-0841f4659b04.png",
+      "sha256": "18d09a3fd7c286b22e6fd602e57688e718594b14e4ac43c0ad1456bbb33a2d1f",
+      "client_rect": [
+        43,
+        81,
+        2322,
+        1307
+      ],
+      "exact_duplicate_rows_removed": [
+        645
+      ],
+      "exact_duplicate_columns_removed": [],
+      "size": [
+        2322,
+        1306
+      ]
+    },
+    "elite_after_other": {
+      "file": "run-20261214-223724-571222-fae874a16a97-stop.png",
+      "sha256": "1ce71a464a2230e3a4ebaf908ca8673d6d359c36c9d72d13349647c2ee895651",
+      "client_rect": [
+        0,
+        0,
+        2304,
+        1296
+      ],
+      "exact_duplicate_rows_removed": [],
+      "exact_duplicate_columns_removed": [],
+      "size": [
+        2304,
+        1296
+      ]
+    }
+  },
+  "old_template_sha256": "33b44b434112660e856bba4ecf2ffb9f6a575ab9723cca54c39961fa67e96e27",
+  "candidate_sha256": "dd83c42e3a67cf913ebedf96719c26588d9a5f308d5eb8a172a0cd13bc80271a",
+  "retained_pixels": 2102,
+  "text": "领取完毕",
+  "editing_basis": "先排除桌面和窗框，再仅跳过与相邻整行或整列像素完全相同的第二份副本。行列编号从客户区左上角的零开始，裁剪位置按去重后的基准客户区记录。每个保留像素均已和原图坐标逐点比对，未插值、重绘或锐化。",
+  "mask_description": "以精英战右卡原图的绿色通道分离文字。保留通道值至少为26的文字和抗锯齿像素，以及通道值至少为46的笔画上下左右各一像素原边。颜色全部取自精英战原图。",
+  "search_roi": [
+    1140,
+    875,
+    580,
+    175
+  ],
+  "threshold": 0.9,
+  "structure_threshold": 0.8,
+  "validation": [
+    {
+      "key": "elite_claim_complete",
+      "sample": "elite_after",
+      "kind": "source_self",
+      "size": [
+        2322,
+        1306
+      ],
+      "region": [
+        1140,
+        875,
+        580,
+        175
+      ],
+      "expected": true,
+      "detected": true,
+      "passed": true,
+      "color": 1.0,
+      "structure": 1.000000238418579,
+      "location": [
+        1342,
+        949,
+        123,
+        30
+      ],
+      "candidate": [
+        123,
+        30,
+        0,
+        0
+      ],
+      "anchor_error": 0.5
+    },
+    {
+      "key": "elite_claim_complete",
+      "sample": "elite_after",
+      "kind": "raw_desktop_crop",
+      "size": [
+        2323,
+        1307
+      ],
+      "region": [
+        1140,
+        875,
+        581,
+        176
+      ],
+      "expected": true,
+      "detected": true,
+      "passed": true,
+      "color": 0.9999058246612549,
+      "structure": 0.99958735704422,
+      "location": [
+        1343,
+        950,
+        124,
+        31
+      ],
+      "candidate": [
+        127,
+        34,
+        0,
+        0
+      ],
+      "anchor_error": 0.8955641688198739
+    },
+    {
+      "key": "elite_claim_complete",
+      "sample": "elite_after",
+      "kind": "resized",
+      "size": [
+        1920,
+        1080
+      ],
+      "region": [
+        942,
+        723,
+        481,
+        146
+      ],
+      "expected": true,
+      "detected": true,
+      "passed": true,
+      "color": 0.9829668998718262,
+      "structure": 0.8887667059898376,
+      "location": [
+        1110,
+        785,
+        102,
+        25
+      ],
+      "candidate": [
+        105,
+        28,
+        0,
+        0
+      ],
+      "anchor_error": 0.4832041343668152
+    },
+    {
+      "key": "elite_claim_complete",
+      "sample": "elite_after",
+      "kind": "resized",
+      "size": [
+        1536,
+        864
+      ],
+      "region": [
+        754,
+        578,
+        384,
+        117
+      ],
+      "expected": true,
+      "detected": true,
+      "passed": true,
+      "color": 0.9837913513183594,
+      "structure": 0.8793259859085083,
+      "location": [
+        888,
+        628,
+        82,
+        20
+      ],
+      "candidate": [
+        85,
+        23,
+        0,
+        0
+      ],
+      "anchor_error": 0.5865633074935204
+    },
+    {
+      "key": "elite_claim_complete",
+      "sample": "elite_after",
+      "kind": "resized",
+      "size": [
+        1152,
+        648
+      ],
+      "region": [
+        565,
+        434,
+        289,
+        87
+      ],
+      "expected": true,
+      "detected": true,
+      "passed": true,
+      "color": 0.9865611791610718,
+      "structure": 0.8928831815719604,
+      "location": [
+        666,
+        471,
+        62,
+        15
+      ],
+      "candidate": [
+        65,
+        18,
+        0,
+        0
+      ],
+      "anchor_error": 0.6899224806201119
+    },
+    {
+      "key": "elite_claim_complete",
+      "sample": "elite_before",
+      "kind": "real_negative",
+      "size": [
+        2322,
+        1306
+      ],
+      "region": [
+        1140,
+        875,
+        580,
+        175
+      ],
+      "expected": false,
+      "detected": false,
+      "passed": true,
+      "diagnostic": {
+        "color": 0.6943085789680481,
+        "structure": 0.06307731568813324,
+        "phase": [
+          0.0,
+          0.0
+        ],
+        "canvas_origin": [
+          1185,
+          922
+        ]
+      }
+    },
+    {
+      "key": "elite_claim_complete",
+      "sample": "elite_before",
+      "kind": "raw_desktop_crop",
+      "size": [
+        2322,
+        1307
+      ],
+      "region": [
+        1140,
+        875,
+        580,
+        176
+      ],
+      "expected": false,
+      "detected": false,
+      "passed": true,
+      "diagnostic": {
+        "color": 0.7412545680999756,
+        "structure": 0.058671582490205765,
+        "phase": [
+          0.5,
+          0.5
+        ],
+        "canvas_origin": [
+          1189,
+          921
+        ]
+      }
+    },
+    {
+      "key": "elite_claim_complete",
+      "sample": "elite_before",
+      "kind": "resized",
+      "size": [
+        1920,
+        1080
+      ],
+      "region": [
+        942,
+        723,
+        481,
+        146
+      ],
+      "expected": false,
+      "detected": false,
+      "passed": true,
+      "diagnostic": {
+        "color": 0.7373048663139343,
+        "structure": 0.05521260201931,
+        "phase": [
+          0.25,
+          0.5
+        ],
+        "canvas_origin": [
+          983,
+          760
+        ]
+      }
+    },
+    {
+      "key": "elite_claim_complete",
+      "sample": "elite_before",
+      "kind": "resized",
+      "size": [
+        1536,
+        864
+      ],
+      "region": [
+        754,
+        578,
+        384,
+        117
+      ],
+      "expected": false,
+      "detected": false,
+      "passed": true,
+      "diagnostic": {
+        "color": 0.7458574771881104,
+        "structure": 0.059695832431316376,
+        "phase": [
+          0.0,
+          0.75
+        ],
+        "canvas_origin": [
+          787,
+          608
+        ]
+      }
+    },
+    {
+      "key": "elite_claim_complete",
+      "sample": "elite_before",
+      "kind": "resized",
+      "size": [
+        1152,
+        648
+      ],
+      "region": [
+        565,
+        434,
+        289,
+        87
+      ],
+      "expected": false,
+      "detected": false,
+      "passed": true,
+      "diagnostic": {
+        "color": 0.7652244567871094,
+        "structure": 0.09383810311555862,
+        "phase": [
+          0.25,
+          0.75
+        ],
+        "canvas_origin": [
+          588,
+          455
+        ]
+      }
+    },
+    {
+      "key": "elite_claim_complete",
+      "sample": "elite_after_other",
+      "kind": "independent_real",
+      "size": [
+        2304,
+        1296
+      ],
+      "region": [
+        1131,
+        868,
+        576,
+        174
+      ],
+      "expected": true,
+      "detected": true,
+      "passed": true,
+      "color": 0.9744679927825928,
+      "structure": 0.8630237579345703,
+      "location": [
+        1332,
+        942,
+        123,
+        30
+      ],
+      "candidate": [
+        126,
+        33,
+        0,
+        0
+      ],
+      "anchor_error": 0.38131699846860556
+    }
+  ],
+  "validation_revision": "3711daeca5b48448a1763a256052c3f2a7e19cab",
+  "config_sha256": "362ef7ac9c5ffd74868f1e49db8fbf6d4fdd667d628140f7a16c26bae265cce0",
+  "validation_notes": "按卡厄思正式流程调用单帧控件识别，仅在内存中指定两张候选路径。命中时记录同一位置的颜色和结构分数。未命中的诊断项另在原搜索区取最高颜色位置及其对应结构分数。原始桌面裁区与去重图来自同次截图。人工缩放使用面积插值。",
+  "limitations": [
+    "未进行游戏内连续三帧和点击验证。"
+  ]
+}
